@@ -1,5 +1,9 @@
 
+"use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
+import gsap from "gsap";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -56,8 +60,102 @@ const features = [
 ];
 
 export default function Home() {
+  const pageRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const context = gsap.context(() => {
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+
+      if (prefersReducedMotion) return;
+
+      const timeline = gsap.timeline({
+        defaults: {
+          ease: "power3.out",
+        },
+      });
+
+      timeline.fromTo(
+        ".hero-content > *",
+        {
+          y: 40,
+          autoAlpha: 0,
+        },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.8,
+          stagger: 0.15,
+        }
+      );
+
+      timeline.fromTo(
+        ".hero-card",
+        {
+          y: 60,
+          rotation: -5,
+          autoAlpha: 0,
+        },
+        {
+          y: 0,
+          rotation: 2,
+          autoAlpha: 1,
+          duration: 1,
+          ease: "back.out(1.2)",
+        },
+        "-=0.5"
+      );
+
+      timeline.fromTo(
+        ".bingo-tile",
+        {
+          scale: 0.6,
+          autoAlpha: 0,
+        },
+        {
+          scale: 1,
+          autoAlpha: 1,
+          duration: 0.5,
+          stagger: 0.08,
+          ease: "back.out(1.7)",
+        },
+        "-=0.55"
+      );
+
+      timeline.fromTo(
+        ".feature-card",
+        {
+          y: 35,
+          autoAlpha: 0,
+        },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.7,
+          stagger: 0.2,
+        },
+        "-=0.2"
+      );
+
+      gsap.to(".floating-shape", {
+        y: -18,
+        duration: 2,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+        stagger: 0.35,
+      });
+    }, pageRef);
+
+    return () => context.revert();
+  }, []);
+
   return (
-    <main className="min-h-screen overflow-hidden bg-[#FFF9F0] text-[#292333]">
+    <main
+      ref={pageRef}
+      className="min-h-screen overflow-hidden bg-[#FFF9F0] text-[#292333]"
+    >
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-12">
         <Link href="/" className="text-2xl font-black tracking-tight">
           champagne
@@ -90,7 +188,7 @@ export default function Home() {
       </nav>
 
       <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pb-24 pt-16 lg:grid-cols-2 lg:px-12 lg:pb-32 lg:pt-24">
-        <div className="relative z-10">
+        <div className="hero-content relative z-10">
           <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-[#F4D9B9] bg-white px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#A36A43]">
             <Sparkles size={14} className="text-[#F07875]" />
             Good times. Great memories.
@@ -138,11 +236,11 @@ export default function Home() {
         </div>
 
         <div className="relative mx-auto flex w-full max-w-lg items-center justify-center py-10">
-          <div className="absolute left-4 top-4 h-24 w-24 rounded-full bg-[#FFD477]" />
-          <div className="absolute right-0 top-12 h-16 w-16 rounded-full bg-[#B9A9E8]" />
-          <div className="absolute bottom-4 left-12 h-20 w-20 rounded-full bg-[#A8D9BC]" />
+          <div className="floating-shape absolute left-4 top-4 h-24 w-24 rounded-full bg-[#FFD477]" />
+          <div className="floating-shape absolute right-0 top-12 h-16 w-16 rounded-full bg-[#B9A9E8]" />
+          <div className="floating-shape absolute bottom-4 left-12 h-20 w-20 rounded-full bg-[#A8D9BC]" />
 
-          <div className="relative z-10 w-full rotate-2 rounded-[2rem] border-[6px] border-white bg-white p-5 shadow-2xl shadow-[#6A5360]/10 transition-transform duration-500 hover:rotate-0 sm:p-7">
+          <div className="hero-card relative z-10 w-full rounded-[2rem] border-[6px] border-white bg-white p-5 shadow-2xl shadow-[#6A5360]/10 sm:p-7">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-[#A29BA5]">
@@ -161,7 +259,7 @@ export default function Home() {
                 <div
                   key={label}
                   style={{ backgroundColor: color }}
-                  className="flex aspect-square flex-col items-center justify-center rounded-2xl p-2 text-center transition-all duration-300 hover:-translate-y-1 hover:scale-105"
+                  className="bingo-tile flex aspect-square flex-col items-center justify-center rounded-2xl p-2 text-center sm:p-3"
                 >
                   <Icon
                     size={28}
@@ -215,7 +313,10 @@ export default function Home() {
           <div className="grid gap-10 text-center md:grid-cols-3">
             {features.map(
               ({ icon: Icon, title, description, color, iconColor }, index) => (
-                <div key={title} className="flex flex-col items-center">
+                <div
+                  key={title}
+                  className="feature-card flex flex-col items-center"
+                >
                   <div
                     style={{ backgroundColor: color, color: iconColor }}
                     className="flex h-20 w-20 items-center justify-center rounded-3xl transition-transform duration-300 hover:-rotate-6 hover:scale-110"
@@ -233,7 +334,7 @@ export default function Home() {
                     {description}
                   </p>
                 </div>
-              ),
+              )
             )}
           </div>
         </div>
@@ -246,7 +347,7 @@ export default function Home() {
             <span className="text-[#B9A9E8]">bingo.</span>
           </Link>
 
-          <p className="text-sm text-white/50">
+          <p className="text-center text-sm text-white/50">
             Made for memories, laughter and a little friendly competition.
           </p>
 
