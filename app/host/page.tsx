@@ -11,7 +11,9 @@ import {
   CheckCircle2,
   CircleHelp,
   ClipboardList,
+  Copy,
   Crown,
+  LoaderCircle,
   PartyPopper,
   Sparkles,
   WandSparkles,
@@ -51,26 +53,44 @@ const boardSizes = [
   { size: 5, total: 25, label: "Full experience", description: "The ultimate bingo challenge." },
 ];
 
-type Step = "details" | "questions" | "review";
+type Step = "details" | "questions" | "review" | "created";
+
+type CreatedGame = {
+  id: string;
+  title: string;
+  roomCode: string;
+  boardSize: number;
+  status: string;
+  expiresAt: string;
+};
 
 export default function HostPage() {
   const [step, setStep] = useState<Step>("details");
   const [gameTitle, setGameTitle] = useState("");
   const [boardSize, setBoardSize] = useState(5);
-  const [questions, setQuestions] = useState<string[]>(
-    Array(25).fill("")
-  );
+  const [questions, setQuestions] = useState<string[]>(Array(25).fill(""));
   const [showStarterQuestions, setShowStarterQuestions] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [creationError, setCreationError] = useState("");
+  const [createdGame, setCreatedGame] = useState<CreatedGame | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
   const pageRef = useRef<HTMLDivElement>(null);
 
   const totalSquares = boardSize * boardSize;
+  const activeQuestions = questions.slice(0, totalSquares);
 
-  const completedQuestions = questions
-    .slice(0, totalSquares)
-    .filter((question) => question.trim().length > 0).length;
+  const completedQuestions = activeQuestions.filter(
+    (question) => question.trim().length > 0
+  ).length;
 
   const progress = (completedQuestions / totalSquares) * 100;
+
+  const inviteLink =
+    typeof window !== "undefined" && createdGame
+      ? `${window.location.origin}/join/${createdGame.roomCode}`
+      : "";
 
   useEffect(() => {
     if (!pageRef.current) return;
@@ -112,9 +132,6 @@ export default function HostPage() {
 
   const changeBoardSize = (size: number) => {
     setBoardSize(size);
-    setQuestions((current) =>
-      Array.from({ length: size * size }, (_, index) => current[index] ?? "")
-    );
   };
 
   const updateQuestion = (index: number, value: string) => {
@@ -126,12 +143,7 @@ export default function HostPage() {
   };
 
   const fillStarterQuestions = () => {
-    setQuestions(
-      Array.from(
-        { length: totalSquares },
-        (_, index) => starterQuestions[index]
-      )
-    );
+    setQuestions(starterQuestions);
     setShowStarterQuestions(false);
   };
 
@@ -146,8 +158,7 @@ export default function HostPage() {
   };
 
   const copyQuestions = async () => {
-    const text = questions
-      .slice(0, totalSquares)
+    const text = activeQuestions
       .map((question, index) => `${index + 1}. ${question}`)
       .join("\n");
 
@@ -157,6 +168,56 @@ export default function HostPage() {
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const createGame = async () => {
+    if (isCreating) return;
+
+    setIsCreating(true);
+    setCreationError("");
+
+    try {
+      const response = await fetch("/api/games", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: gameTitle.trim(),
+          boardSize,
+          questions: activeQuestions,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to create your game.");
+      }
+
+      setCreatedGame(result.game);
+      setStep("created");
+    } catch (error) {
+      setCreationError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const copyInviteLink = async () => {
+    if (!inviteLink) return;
+
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopiedInvite(true);
+      window.setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      setCopiedInvite(false);
     }
   };
 
@@ -194,51 +255,53 @@ export default function HostPage() {
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14 lg:px-12 lg:pt-16">
         <div className="mx-auto max-w-4xl">
-          <div className="mb-10 flex items-center justify-center gap-3 sm:gap-5">
-            {[
-              { id: "details", number: "01", label: "Game details" },
-              { id: "questions", number: "02", label: "Your questions" },
-              { id: "review", number: "03", label: "Review" },
-            ].map((item, index) => {
-              const active = step === item.id;
-              const completed =
-                (step === "questions" && index === 0) ||
-                (step === "review" && index < 2);
+          {step !== "created" && (
+            <div className="mb-10 flex items-center justify-center gap-3 sm:gap-5">
+              {[
+                { id: "details", number: "01", label: "Game details" },
+                { id: "questions", number: "02", label: "Your questions" },
+                { id: "review", number: "03", label: "Review" },
+              ].map((item, index) => {
+                const active = step === item.id;
+                const completed =
+                  (step === "questions" && index === 0) ||
+                  (step === "review" && index < 2);
 
-              return (
-                <div key={item.id} className="flex items-center gap-2 sm:gap-5">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition sm:h-10 sm:w-10 ${
-                        active
-                          ? "border-[#F3D9A0] bg-[#F3D9A0] text-[#1B0E38]"
-                          : completed
-                            ? "border-[#FF5A7E] bg-[#FF5A7E] text-white"
-                            : "border-white/20 bg-white/5 text-white/40"
-                      }`}
-                    >
-                      {completed ? <Check size={16} /> : item.number}
-                    </span>
-                    <span
-                      className={`hidden text-xs font-bold sm:block sm:text-sm ${
-                        active
-                          ? "text-[#F3D9A0]"
-                          : completed
-                            ? "text-white/80"
-                            : "text-white/35"
-                      }`}
-                    >
-                      {item.label}
-                    </span>
+                return (
+                  <div key={item.id} className="flex items-center gap-2 sm:gap-5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition sm:h-10 sm:w-10 ${
+                          active
+                            ? "border-[#F3D9A0] bg-[#F3D9A0] text-[#1B0E38]"
+                            : completed
+                              ? "border-[#FF5A7E] bg-[#FF5A7E] text-white"
+                              : "border-white/20 bg-white/5 text-white/40"
+                        }`}
+                      >
+                        {completed ? <Check size={16} /> : item.number}
+                      </span>
+                      <span
+                        className={`hidden text-xs font-bold sm:block sm:text-sm ${
+                          active
+                            ? "text-[#F3D9A0]"
+                            : completed
+                              ? "text-white/80"
+                              : "text-white/35"
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </div>
+
+                    {index < 2 && (
+                      <div className="h-px w-5 bg-white/15 sm:w-12" />
+                    )}
                   </div>
-
-                  {index < 2 && (
-                    <div className="h-px w-5 bg-white/15 sm:w-12" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
 
           {step === "details" && (
             <section className="host-panel">
@@ -505,10 +568,8 @@ export default function HostPage() {
                 </div>
               </div>
 
-              <div
-                className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
-              >
-                {questions.map((question, index) => (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {activeQuestions.map((question, index) => (
                   <div
                     key={index}
                     className={`host-cell group rounded-2xl border p-4 transition duration-200 ${
@@ -655,7 +716,7 @@ export default function HostPage() {
                   </div>
 
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {questions.map((question, index) => (
+                    {activeQuestions.map((question, index) => (
                       <div
                         key={index}
                         className="flex items-start gap-3 rounded-xl bg-white/[0.04] px-4 py-3"
@@ -671,6 +732,12 @@ export default function HostPage() {
                   </div>
                 </div>
 
+                {creationError && (
+                  <div className="mt-6 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-200">
+                    {creationError}
+                  </div>
+                )}
+
                 <div className="mt-8 rounded-2xl border border-[#F3D9A0]/20 bg-[#F3D9A0]/[0.07] p-5">
                   <div className="flex items-start gap-3">
                     <Sparkles size={20} className="mt-0.5 shrink-0 text-[#F3D9A0]" />
@@ -679,9 +746,9 @@ export default function HostPage() {
                         Ready to create your game room?
                       </p>
                       <p className="mt-2 text-xs leading-6 text-white/55">
-                        Next, we'll save your game to Supabase, generate a
-                        unique room code and create an invite link to share
-                        with your friends.
+                        Your game and questions will be saved to Supabase.
+                        We'll generate a unique room code and a private host
+                        access credential.
                       </p>
                     </div>
                   </div>
@@ -691,7 +758,8 @@ export default function HostPage() {
                   <button
                     type="button"
                     onClick={() => setStep("questions")}
-                    className="flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-bold text-white/65 transition hover:border-white/40 hover:text-white"
+                    disabled={isCreating}
+                    className="flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-bold text-white/65 transition hover:border-white/40 hover:text-white disabled:opacity-40"
                   >
                     <ArrowLeft size={17} />
                     Edit questions
@@ -699,13 +767,127 @@ export default function HostPage() {
 
                   <button
                     type="button"
-                    onClick={() => setStep("details")}
-                    className="flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-6 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5]"
+                    onClick={createGame}
+                    disabled={isCreating}
+                    className="flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-7 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                   >
-                    Edit game details
-                    <ArrowRight size={17} />
+                    {isCreating ? (
+                      <>
+                        <LoaderCircle size={18} className="animate-spin" />
+                        Creating your game...
+                      </>
+                    ) : (
+                      <>
+                        Create game room
+                        <PartyPopper size={18} />
+                      </>
+                    )}
                   </button>
                 </div>
+              </div>
+            </section>
+          )}
+
+          {step === "created" && createdGame && (
+            <section className="host-panel mx-auto max-w-2xl">
+              <div className="mb-9 text-center">
+                <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#F3D9A0]/15 text-[#F3D9A0]">
+                  <CheckCircle2 size={42} />
+                </div>
+
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#F3D9A0]/20 bg-[#F3D9A0]/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#F3D9A0]">
+                  <PartyPopper size={14} />
+                  Your room is ready
+                </div>
+
+                <h1 className="font-[var(--font-display)] text-4xl font-extrabold tracking-tight sm:text-5xl">
+                  It's party time,
+                  <span className="block text-[#FF5A7E]">host!</span>
+                </h1>
+
+                <p className="mt-4 text-sm leading-7 text-white/55">
+                  Your game has been saved. Your room code is ready to share.
+                </p>
+              </div>
+
+              <div className="rounded-[2rem] border border-white/10 bg-[#24124A]/80 p-6 shadow-2xl sm:p-8">
+                <p className="text-center text-xs font-bold uppercase tracking-widest text-white/40">
+                  Your game
+                </p>
+
+                <h2 className="mt-2 text-center font-[var(--font-display)] text-2xl font-extrabold text-[#F3D9A0]">
+                  {createdGame.title}
+                </h2>
+
+                <div className="mt-8 rounded-2xl border border-[#F3D9A0]/25 bg-[#F3D9A0]/10 p-6 text-center">
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#F3D9A0]/60">
+                    Your unique room code
+                  </p>
+                  <p className="mt-3 break-all font-[var(--font-display)] text-4xl font-black tracking-[0.15em] text-[#F3D9A0] sm:text-5xl">
+                    {createdGame.roomCode}
+                  </p>
+                  <p className="mt-3 text-xs text-white/40">
+                    Share this code with your players.
+                  </p>
+                </div>
+
+                <div className="mt-6">
+                  <label className="mb-2 block text-sm font-bold text-white/75">
+                    Your invitation link
+                  </label>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      readOnly
+                      value={inviteLink}
+                      className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#1B0E38] px-4 py-3 text-sm text-white/75 outline-none"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={copyInviteLink}
+                      className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F3D9A0] px-5 py-3 text-sm font-bold text-[#1B0E38] transition hover:bg-[#FFE8B5]"
+                    >
+                      {copiedInvite ? <Check size={17} /> : <Copy size={17} />}
+                      {copiedInvite ? "Copied!" : "Copy link"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-7 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-white/[0.04] p-4">
+                    <p className="text-xs text-white/40">Board size</p>
+                    <p className="mt-2 text-lg font-extrabold text-white">
+                      {createdGame.boardSize} × {createdGame.boardSize}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-white/[0.04] p-4">
+                    <p className="text-xs text-white/40">Room status</p>
+                    <p className="mt-2 text-lg font-extrabold text-[#F3D9A0]">
+                      Waiting
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-7 rounded-2xl border border-[#FF5A7E]/20 bg-[#FF5A7E]/[0.07] p-4">
+                  <p className="text-sm font-bold text-[#FF8CA3]">
+                    What's next?
+                  </p>
+                  <p className="mt-2 text-xs leading-6 text-white/55">
+                    Your room has been created successfully. We're building
+                    the player joining page and private host dashboard next.
+                    Until those pages are ready, the invitation link is
+                    generated but players cannot join through it yet.
+                  </p>
+                </div>
+
+                <Link
+                  href="/"
+                  className="mt-7 flex w-full items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-4 text-sm font-bold text-white/70 transition hover:border-[#F3D9A0]/50 hover:text-[#F3D9A0]"
+                >
+                  <ArrowLeft size={17} />
+                  Back to homepage
+                </Link>
               </div>
             </section>
           )}
