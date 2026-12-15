@@ -11,8 +11,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 /*
   Palette
-  Midnight  #1B0E38   Plum  #24124A   Champagne  #F3D9A0
-  Flamingo  #FF5A7E   Paper #FBF4E6   Violet     #8F6BFF
+  Midnight #1B0E38   Plum #24124A   Champagne #F3D9A0
+  Flamingo #FF5A7E   Paper #FBF4E6  Violet #8F6BFF
 */
 
 const focusRing =
@@ -35,7 +35,7 @@ const steps = [
     title: "Create a room",
     text: "Host a game and send the code to your favourite people.",
     src: "/images/step-host.svg",
-    alt: "Friends laughing together over a phone at a house party",
+    alt: "Illustration of a phone showing a group chat and a room code",
     caption: "the group chat",
     rotate: -3,
   },
@@ -43,7 +43,7 @@ const steps = [
     title: "Relive your year",
     text: "Tap the moments that really happened to you. Be honest, your friends will know.",
     src: "/images/step-relive.svg",
-    alt: "Printed photos spread across a table",
+    alt: "Illustration of a bingo card with three moments circled in pen",
     caption: "be honest",
     rotate: 3,
   },
@@ -51,7 +51,7 @@ const steps = [
     title: "Climb the leaderboard",
     text: "Compare scores and find out who had the biggest year.",
     src: "/images/step-win.svg",
-    alt: "Friends cheering and celebrating a win",
+    alt: "Illustration of friends on a winners podium with a trophy",
     caption: "winner winner",
     rotate: -2,
   },
@@ -63,7 +63,7 @@ const leaderboard = [
   { name: "Dayo", score: 5 },
 ];
 
-// Fixed positions so server and client render the same HTML
+// Fixed values (not random) so server and client render identical HTML
 const stars = [
   { top: "6%", left: "5%", size: 14 },
   { top: "12%", left: "30%", size: 10 },
@@ -74,6 +74,20 @@ const stars = [
   { top: "52%", left: "47%", size: 10 },
   { top: "62%", left: "96%", size: 12 },
   { top: "78%", left: "10%", size: 10 },
+];
+
+const bubbles = [
+  { left: "6%", size: 10 },
+  { left: "14%", size: 18 },
+  { left: "24%", size: 8 },
+  { left: "33%", size: 14 },
+  { left: "43%", size: 20 },
+  { left: "52%", size: 9 },
+  { left: "62%", size: 16 },
+  { left: "71%", size: 11 },
+  { left: "80%", size: 19 },
+  { left: "88%", size: 9 },
+  { left: "94%", size: 14 },
 ];
 
 const CONFETTI_COLORS = ["#F3D9A0", "#FF5A7E", "#8F6BFF", "#FBF4E6", "#FFC857"];
@@ -131,10 +145,12 @@ function burst({ x, y, count = 40, angle = 90, spread = 120, power = 300 }: Burs
   }
 }
 
+// Poppers from both bottom corners, scaled to the screen so they reach on any size
 function partyPoppers() {
   const y = window.innerHeight;
-  burst({ x: 0, y, count: 70, angle: 60, spread: 50, power: 700 });
-  burst({ x: window.innerWidth, y, count: 70, angle: 120, spread: 50, power: 700 });
+  const power = Math.min(window.innerHeight * 0.95, 850);
+  burst({ x: 0, y, count: 70, angle: 60, spread: 50, power });
+  burst({ x: window.innerWidth, y, count: 70, angle: 120, spread: 50, power });
 }
 
 function scoreMessage(count: number) {
@@ -144,6 +160,54 @@ function scoreMessage(count: number) {
   return "full card. legend!";
 }
 
+// Shows the photo, or a plain placeholder if the file is missing, so the layout never breaks
+function Photo({
+  src,
+  alt,
+  sizes,
+  priority = false,
+}: {
+  src: string;
+  alt: string;
+  sizes: string;
+  priority?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    // Eager images can fail before React attaches onError, so check once on mount
+    const img = imgRef.current;
+    if (priority && img && img.complete && img.naturalWidth === 0) setFailed(true);
+  }, [priority]);
+
+  if (failed) {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#4A2896] to-[#24124A]"
+      >
+        <Star size={36} fill="#F3D9A0" strokeWidth={0} />
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      ref={imgRef}
+      src={src}
+      alt={alt}
+      fill
+      sizes={sizes}
+      priority={priority}
+      unoptimized={src.endsWith(".svg")}
+      onError={() => setFailed(true)}
+      className="object-cover"
+    />
+  );
+}
+
 function Polaroid({
   src,
   alt,
@@ -151,6 +215,7 @@ function Polaroid({
   sizes,
   ratio = "aspect-[4/5]",
   priority = false,
+  lift = false,
 }: {
   src: string;
   alt: string;
@@ -158,17 +223,22 @@ function Polaroid({
   sizes: string;
   ratio?: string;
   priority?: boolean;
+  lift?: boolean;
 }) {
   return (
-    <figure className="relative bg-[#FBF4E6] p-2 pb-9 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.7)] sm:p-3 sm:pb-12">
+    <figure
+      className={`relative bg-[#FBF4E6] p-1.5 pb-7 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.7)] transition-transform duration-300 sm:p-2.5 sm:pb-11 ${
+        lift ? "md:hover:-translate-y-2 md:hover:rotate-1" : ""
+      }`}
+    >
       <span
         aria-hidden="true"
-        className="absolute -top-3 left-1/2 h-6 w-14 -translate-x-1/2 -rotate-3 bg-[#F3D9A0]/80"
+        className="absolute -top-2.5 left-1/2 h-5 w-12 -translate-x-1/2 -rotate-3 bg-[#F3D9A0]/80 sm:-top-3 sm:h-6 sm:w-14"
       />
       <div className={`relative overflow-hidden bg-[#24124A] ${ratio}`}>
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+        <Photo src={src} alt={alt} sizes={sizes} priority={priority} />
       </div>
-      <figcaption className="absolute inset-x-0 bottom-1.5 text-center font-[family-name:var(--font-hand)] text-lg text-[#1B0E38] sm:bottom-2.5 sm:text-2xl">
+      <figcaption className="absolute inset-x-0 bottom-0.5 text-center font-[family-name:var(--font-hand)] text-base leading-none text-[#1B0E38] sm:bottom-2 sm:text-2xl">
         {caption}
       </figcaption>
     </figure>
@@ -180,140 +250,232 @@ export default function Home() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
 
+  // Animations. matchMedia re-runs them when the screen size or motion setting changes.
   useEffect(() => {
-    const context = gsap.context(() => {
-      if (prefersReducedMotion()) return;
+    const mm = gsap.matchMedia();
 
-      // ---- Page load: headline lines rise, polaroids get "thrown" on, card lands ----
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+    mm.add(
+      {
+        motionOk: "(prefers-reduced-motion: no-preference)",
+        desktop: "(min-width: 1024px) and (hover: hover)",
+      },
+      (context) => {
+        const { motionOk, desktop } = context.conditions as {
+          motionOk: boolean;
+          desktop: boolean;
+        };
+        if (!motionOk) return;
 
-      tl.fromTo(".hero-line", { yPercent: 110 }, { yPercent: 0, duration: 0.9, stagger: 0.12 });
-      tl.fromTo(
-        ".hero-copy",
-        { y: 24, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.12 },
-        "-=0.5"
-      );
-      tl.fromTo(
-        ".hero-polaroid",
-        {
-          y: -180,
-          autoAlpha: 0,
-          rotation: (_i: number, el: HTMLElement) => Number(el.dataset.rotate) + 25,
-        },
-        {
-          y: 0,
-          autoAlpha: 1,
-          rotation: (_i: number, el: HTMLElement) => Number(el.dataset.rotate),
-          duration: 1.1,
-          stagger: 0.15,
-          ease: "back.out(1.3)",
-        },
-        "-=1"
-      );
-      tl.fromTo(
-        ".bingo-card",
-        { y: 60, rotation: 4, autoAlpha: 0 },
-        { y: 0, rotation: -1.5, autoAlpha: 1, duration: 0.9, ease: "back.out(1.2)" },
-        "-=0.6"
-      );
-      tl.fromTo(
-        ".bingo-cell",
-        { autoAlpha: 0 },
-        { autoAlpha: 1, duration: 0.3, stagger: 0.05 },
-        "-=0.5"
-      );
+        const cleanups: Array<() => void> = [];
 
-      // Polaroids breathe a little once they've landed
-      gsap.to(".hero-polaroid", {
-        y: "random(-8, 8)",
-        duration: "random(2.5, 4)",
-        delay: 2.6,
-        repeat: -1,
-        yoyo: true,
-        repeatRefresh: true,
-        ease: "sine.inOut",
-      });
-
-      // ---- Marquee ----
-      gsap.to(".marquee-track", { xPercent: -50, duration: 32, ease: "none", repeat: -1 });
-
-      // ---- Stars ----
-      gsap.to(".twinkle", {
-        scale: "random(0.5, 1.5)",
-        opacity: "random(0.2, 1)",
-        rotation: "random(-40, 40)",
-        duration: "random(0.8, 1.8)",
-        repeat: -1,
-        yoyo: true,
-        repeatRefresh: true,
-        ease: "sine.inOut",
-        stagger: { each: 0.12 },
-      });
-
-      // ---- UFO: outer flies, inner wobbles (two elements, no tween conflict) ----
-      gsap.fromTo(
-        ".ufo-fly",
-        { x: "-25vw" },
-        { x: "125vw", duration: 16, repeat: -1, repeatDelay: 4, ease: "none" }
-      );
-      gsap.to(".ufo-wobble", { y: 22, rotation: 6, duration: 1.2, repeat: -1, yoyo: true, ease: "sine.inOut" });
-      gsap.to(".ufo-beam", { opacity: 0.08, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
-      gsap.to(".ufo-light", { opacity: 0.15, duration: 0.35, repeat: -1, yoyo: true, stagger: { each: 0.18 } });
-
-      // ---- Steps: photo drops in like a polaroid, text and rows follow ----
-      gsap.utils.toArray<HTMLElement>(".step").forEach((step) => {
-        const photo = step.querySelector<HTMLElement>(".step-photo");
-        const trigger = { trigger: step, start: "top 80%", once: true };
-
-        if (photo) {
-          gsap.fromTo(
-            photo,
-            { y: -90, autoAlpha: 0, rotation: Number(photo.dataset.rotate) + 14 },
+        // ---- Page load: headline rises, polaroids get thrown on, card lands ----
+        gsap
+          .timeline({ defaults: { ease: "power3.out" } })
+          .fromTo(".hero-line", { yPercent: 110 }, { yPercent: 0, duration: 0.9, stagger: 0.12 })
+          .fromTo(
+            ".hero-copy",
+            { y: 24, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.1 },
+            "-=0.5"
+          )
+          .fromTo(
+            ".hero-polaroid",
+            {
+              y: -180,
+              autoAlpha: 0,
+              rotation: (_i: number, el: HTMLElement) => Number(el.dataset.rotate) + 25,
+            },
             {
               y: 0,
               autoAlpha: 1,
-              rotation: Number(photo.dataset.rotate),
-              duration: 1,
-              ease: "back.out(1.4)",
-              scrollTrigger: trigger,
-            }
-          );
-        }
+              rotation: (_i: number, el: HTMLElement) => Number(el.dataset.rotate),
+              duration: 1.1,
+              stagger: 0.15,
+              ease: "back.out(1.3)",
+            },
+            "-=1"
+          )
+          .fromTo(
+            ".bingo-card",
+            { y: 60, rotation: 4, autoAlpha: 0 },
+            { y: 0, rotation: -1.5, autoAlpha: 1, duration: 0.9, ease: "back.out(1.2)" },
+            "-=0.6"
+          )
+          .fromTo(".bingo-cell", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, stagger: 0.05 }, "-=0.5");
 
+        // Polaroids drift gently (inner wrapper, so it never fights the entrance tween)
+        gsap.to(".hero-bob", {
+          y: "random(-8, 8)",
+          duration: "random(2.5, 4)",
+          repeat: -1,
+          yoyo: true,
+          repeatRefresh: true,
+          ease: "sine.inOut",
+        });
+
+        // ---- Marquee (padding on items, not gap, so the loop has no jump) ----
+        gsap.to(".marquee-track", { xPercent: -50, duration: 36, ease: "none", repeat: -1 });
+
+        // ---- Sky: twinkling stars ----
+        gsap.to(".twinkle", {
+          scale: "random(0.5, 1.5)",
+          opacity: "random(0.2, 1)",
+          rotation: "random(-40, 40)",
+          duration: "random(0.8, 1.8)",
+          repeat: -1,
+          yoyo: true,
+          repeatRefresh: true,
+          ease: "sine.inOut",
+          stagger: { each: 0.12 },
+        });
+
+        // ---- Sky: an occasional shooting star ----
+        gsap.utils.toArray<HTMLElement>(".shoot").forEach((el, i) => {
+          gsap
+            .timeline({ repeat: -1, repeatDelay: 7 + i * 4, delay: 2.5 + i * 3 })
+            .set(el, { opacity: 0, x: 0 })
+            .to(el, { x: 460, duration: 1, ease: "power1.in" }, 0)
+            .to(el, { opacity: 1, duration: 0.2 }, 0)
+            .to(el, { opacity: 0, duration: 0.3 }, 0.7);
+        });
+
+        // ---- UFO: outer element flies, inner element wobbles ----
         gsap.fromTo(
-          step.querySelectorAll(".step-text > *"),
-          { y: 30, autoAlpha: 0 },
-          { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.12, ease: "power3.out", scrollTrigger: trigger }
+          ".ufo-fly",
+          { x: "-25vw" },
+          { x: "125vw", duration: 16, repeat: -1, repeatDelay: 4, ease: "none" }
+        );
+        gsap.to(".ufo-wobble", { y: 22, rotation: 6, duration: 1.2, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to(".ufo-beam", { opacity: 0.08, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to(".ufo-light", { opacity: 0.15, duration: 0.35, repeat: -1, yoyo: true, stagger: { each: 0.18 } });
+
+        // ---- Steps: photo drops in like a polaroid, text and rows follow ----
+        gsap.utils.toArray<HTMLElement>(".step").forEach((step) => {
+          const photo = step.querySelector<HTMLElement>(".step-photo");
+          const trigger = { trigger: step, start: "top 80%", once: true };
+
+          if (photo) {
+            gsap.fromTo(
+              photo,
+              { y: -90, autoAlpha: 0, rotation: Number(photo.dataset.rotate) + 14 },
+              {
+                y: 0,
+                autoAlpha: 1,
+                rotation: Number(photo.dataset.rotate),
+                duration: 1,
+                ease: "back.out(1.4)",
+                scrollTrigger: trigger,
+              }
+            );
+          }
+
+          gsap.fromTo(
+            step.querySelectorAll(".step-text > *"),
+            { y: 30, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.12, ease: "power3.out", scrollTrigger: trigger }
+          );
+
+          const rows = step.querySelectorAll(".lb-row");
+          if (rows.length) {
+            gsap.fromTo(
+              rows,
+              { x: 30, autoAlpha: 0 },
+              { x: 0, autoAlpha: 1, duration: 0.5, stagger: 0.15, delay: 0.5, scrollTrigger: trigger }
+            );
+          }
+        });
+
+        // ---- Closing section ----
+        gsap.fromTo(
+          ".cta-content > *",
+          { y: 40, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.8,
+            stagger: 0.15,
+            ease: "power3.out",
+            scrollTrigger: { trigger: ".cta-content", start: "top 85%", once: true },
+          }
         );
 
-        const rows = step.querySelectorAll(".lb-row");
-        if (rows.length) {
+        // Planet floats and tilts
+        gsap.to(".planet", { y: -14, rotation: 8, duration: 3.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
+
+        // Champagne bubbles rise from the bottom
+        gsap.utils.toArray<HTMLElement>(".bubble").forEach((bubble) => {
+          const rise = (bubble.parentElement?.offsetHeight ?? 500) + 40;
+          const duration = gsap.utils.random(6, 10);
+          const delay = gsap.utils.random(0, 6);
+
+          gsap.fromTo(bubble, { y: 0 }, { y: -rise, duration, ease: "none", repeat: -1, delay });
           gsap.fromTo(
-            rows,
-            { x: 30, autoAlpha: 0 },
-            { x: 0, autoAlpha: 1, duration: 0.5, stagger: 0.15, delay: 0.5, scrollTrigger: trigger }
+            bubble,
+            { opacity: 0 },
+            { opacity: 0.55, duration: duration / 2, ease: "sine.inOut", repeat: -1, yoyo: true, delay }
           );
-        }
-      });
+          gsap.to(bubble, {
+            x: gsap.utils.random(-20, 20),
+            duration: gsap.utils.random(1.5, 2.5),
+            ease: "sine.inOut",
+            repeat: -1,
+            yoyo: true,
+          });
+        });
 
-      // ---- Closing call to action ----
-      gsap.fromTo(
-        ".cta-content > *",
-        { y: 40, autoAlpha: 0 },
-        {
-          y: 0,
-          autoAlpha: 1,
-          duration: 0.8,
-          stagger: 0.15,
-          ease: "power3.out",
-          scrollTrigger: { trigger: ".cta-content", start: "top 85%", once: true },
-        }
-      );
-    }, pageRef);
+        // ---- Desktop only: buttons lean toward the cursor ----
+        if (desktop) {
+          gsap.utils.toArray<HTMLElement>(".magnetic").forEach((el) => {
+            const xTo = gsap.quickTo(el, "x", { duration: 0.4, ease: "power3" });
+            const yTo = gsap.quickTo(el, "y", { duration: 0.4, ease: "power3" });
 
-    return () => context.revert();
+            const onMove = (e: PointerEvent) => {
+              const rect = el.getBoundingClientRect();
+              xTo((e.clientX - (rect.left + rect.width / 2)) * 0.25);
+              yTo((e.clientY - (rect.top + rect.height / 2)) * 0.25);
+            };
+            const onLeave = () => {
+              xTo(0);
+              yTo(0);
+            };
+
+            el.addEventListener("pointermove", onMove);
+            el.addEventListener("pointerleave", onLeave);
+            cleanups.push(() => {
+              el.removeEventListener("pointermove", onMove);
+              el.removeEventListener("pointerleave", onLeave);
+            });
+          });
+        }
+
+        return () => cleanups.forEach((fn) => fn());
+      },
+      pageRef.current ?? undefined
+    );
+
+    return () => mm.revert();
   }, []);
+
+  // Images and fonts change the page height, so re-measure the scroll triggers once loaded
+  useEffect(() => {
+    const refresh = () => ScrollTrigger.refresh();
+    if (document.readyState === "complete") {
+      refresh();
+    } else {
+      window.addEventListener("load", refresh, { once: true });
+    }
+    return () => window.removeEventListener("load", refresh);
+  }, []);
+
+  // Escape closes the mobile menu
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isMenuOpen]);
 
   const closeMenu = () => setIsMenuOpen(false);
 
@@ -330,7 +492,7 @@ export default function Home() {
       return;
     }
 
-    // Draw (or erase) the pen circle around the tile
+    // Draw (or erase) the pen circle
     gsap.to(path, {
       strokeDashoffset: wasChecked ? 1 : 0,
       duration: wasChecked ? 0.25 : 0.5,
@@ -359,12 +521,12 @@ export default function Home() {
   return (
     <main
       ref={pageRef}
-      className="relative min-h-screen overflow-hidden bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]"
+      className="relative min-h-screen overflow-x-clip bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]"
     >
-      {/* Night sky */}
+      {/* Night sky: stars and shooting stars */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[900px] motion-reduce:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[900px] overflow-hidden motion-reduce:hidden"
       >
         {stars.map((star, index) => (
           <Star
@@ -376,16 +538,23 @@ export default function Home() {
             style={{ top: star.top, left: star.left }}
           />
         ))}
+
+        <div className="absolute left-[8%] top-[10%] rotate-[24deg]">
+          <div className="shoot h-[2px] w-24 rounded-full bg-gradient-to-r from-transparent to-[#FBF4E6]" />
+        </div>
+        <div className="absolute left-[50%] top-[4%] hidden rotate-[24deg] md:block">
+          <div className="shoot h-[2px] w-24 rounded-full bg-gradient-to-r from-transparent to-[#FBF4E6]" />
+        </div>
       </div>
 
       {/* UFO */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-28 z-[1] motion-reduce:hidden sm:top-32"
+        className="pointer-events-none absolute left-0 top-24 z-[1] motion-reduce:hidden sm:top-28 lg:top-32"
       >
         <div className="ufo-fly">
           <div className="ufo-wobble">
-            <svg viewBox="0 0 120 92" className="w-20 sm:w-28" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 120 92" className="w-16 sm:w-24 lg:w-28" xmlns="http://www.w3.org/2000/svg">
               <polygon className="ufo-beam" points="46,50 74,50 104,90 16,90" fill="#F3D9A0" opacity="0.3" />
               <ellipse cx="60" cy="28" rx="21" ry="19" fill="#FBF4E6" opacity="0.9" />
               <circle cx="60" cy="27" r="9" fill="#A8D9BC" />
@@ -403,11 +572,11 @@ export default function Home() {
       </div>
 
       {/* Navigation */}
-      <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12">
+      <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12 2xl:max-w-[90rem]">
         <Link
           href="/"
           onClick={closeMenu}
-          className={`text-xl font-extrabold tracking-tight sm:text-2xl ${focusRing}`}
+          className={`text-lg font-extrabold tracking-tight min-[400px]:text-xl sm:text-2xl ${focusRing}`}
         >
           champagneravebingo<span className="text-[#FF5A7E]">.</span>
         </Link>
@@ -445,7 +614,7 @@ export default function Home() {
         {isMenuOpen && (
           <div
             id="mobile-navigation"
-            className="absolute left-5 right-5 top-full mt-2 rounded-2xl border border-[#FBF4E6]/10 bg-[#24124A] p-4 shadow-2xl md:hidden"
+            className="absolute left-5 right-5 top-full mt-2 rounded-2xl border border-[#FBF4E6]/10 bg-[#24124A] p-4 shadow-2xl sm:left-6 sm:right-6 md:hidden"
           >
             <div className="flex flex-col gap-1">
               <Link href="/leaderboard" onClick={closeMenu} className={`rounded-xl px-4 py-4 text-sm font-bold hover:bg-[#1B0E38] ${focusRing}`}>
@@ -468,9 +637,9 @@ export default function Home() {
       </nav>
 
       {/* Hero */}
-      <section className="relative z-10 mx-auto grid max-w-7xl items-center gap-16 px-5 pb-24 pt-10 sm:px-6 sm:pt-16 lg:grid-cols-2 lg:px-12 lg:pb-32 lg:pt-20">
+      <section className="relative z-10 mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-8 sm:px-6 sm:pb-24 sm:pt-14 lg:grid-cols-2 lg:gap-20 lg:px-12 lg:pb-32 lg:pt-20 2xl:max-w-[90rem]">
         <div>
-          <h1 className="text-5xl font-extrabold leading-[0.92] tracking-[-0.04em] sm:text-7xl lg:text-[6.25rem]">
+          <h1 className="text-[clamp(2.75rem,11vw,5rem)] font-extrabold leading-[0.92] tracking-[-0.04em] lg:text-[clamp(3.25rem,5.6vw,6rem)]">
             <span className="block overflow-hidden pb-[0.08em]">
               <span className="hero-line block text-[#FBF4E6]">Your year.</span>
             </span>
@@ -482,28 +651,32 @@ export default function Home() {
             </span>
           </h1>
 
-          <p className="hero-copy mt-7 max-w-md text-base leading-7 text-[#D9CFF0] sm:text-lg sm:leading-8">
+          <p className="hero-copy mt-6 max-w-md text-base leading-7 text-[#D9CFF0] sm:mt-7 sm:text-lg sm:leading-8">
             The year-in-review party game where memories become points. Gather your friends,
             tick off your moments and see who had the wildest year.
           </p>
 
           <div className="hero-copy mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4">
-            <Link
-              href="/host"
-              onClick={(e) =>
-                burst({ x: e.clientX, y: e.clientY, count: 50, angle: 90, spread: 140, power: 280 })
-              }
-              className={`flex items-center justify-center gap-2 rounded-full bg-[#FF5A7E] px-8 py-4 font-bold text-[#1B0E38] transition-transform duration-300 hover:-translate-y-1 hover:bg-[#F3D9A0] ${focusRing}`}
-            >
-              Create a game
-            </Link>
-            <Link
-              href="/join"
-              className={`flex items-center justify-center gap-2 rounded-full border-2 border-[#FBF4E6]/25 px-8 py-4 font-bold transition-all duration-300 hover:-translate-y-1 hover:border-[#F3D9A0] ${focusRing}`}
-            >
-              Join your friends
-              <ArrowRight size={18} />
-            </Link>
+            <div className="magnetic">
+              <Link
+                href="/host"
+                onClick={(e) =>
+                  burst({ x: e.clientX, y: e.clientY, count: 50, angle: 90, spread: 140, power: 280 })
+                }
+                className={`flex items-center justify-center gap-2 rounded-full bg-[#FF5A7E] px-8 py-4 font-bold text-[#1B0E38] transition-colors duration-300 hover:bg-[#F3D9A0] ${focusRing}`}
+              >
+                Create a game
+              </Link>
+            </div>
+            <div className="magnetic">
+              <Link
+                href="/join"
+                className={`flex items-center justify-center gap-2 rounded-full border-2 border-[#FBF4E6]/25 px-8 py-4 font-bold transition-colors duration-300 hover:border-[#F3D9A0] ${focusRing}`}
+              >
+                Join your friends
+                <ArrowRight size={18} />
+              </Link>
+            </div>
           </div>
 
           <p className="hero-copy mt-5 text-sm text-[#B7AAD6]">
@@ -511,77 +684,81 @@ export default function Home() {
           </p>
         </div>
 
-        {/* Polaroids frame a playable bingo card */}
-        <div className="relative mx-auto w-full max-w-md px-4 py-14 sm:px-0">
+        {/* Polaroids frame a playable bingo card. Offsets are percentages so it scales with the card. */}
+        <div className="relative mx-auto my-8 w-[min(84%,24rem)] sm:my-12 sm:w-[min(72%,26rem)] lg:my-0 lg:w-[min(100%,26rem)] 2xl:w-[min(100%,30rem)]">
           <div
             data-rotate="-8"
             style={{ transform: "rotate(-8deg)" }}
-            className="hero-polaroid absolute -left-2 -top-4 z-0 w-36 sm:-left-16 sm:-top-8 sm:w-52"
+            className="hero-polaroid absolute -left-[10%] -top-[7%] z-0 w-[38%] sm:-left-[16%] sm:-top-[9%]"
           >
-            <Polaroid
-              src="/images/hero-friends.jpg"
-              alt="Friends laughing together at a night party"
-              caption="us, december"
-              sizes="(min-width: 640px) 208px, 144px"
-              priority
-            />
+            <div className="hero-bob">
+              <Polaroid
+                src="/images/hero-friends.jpg"
+                alt="Friends laughing together at a night party"
+                caption="us, december"
+                sizes="(min-width: 1024px) 200px, 140px"
+                priority
+              />
+            </div>
           </div>
 
           <div
             data-rotate="10"
             style={{ transform: "rotate(10deg)" }}
-            className="hero-polaroid absolute -right-1 -top-10 z-0 w-28 sm:-right-12 sm:-top-14 sm:w-40"
+            className="hero-polaroid absolute -right-[6%] -top-[9%] z-0 w-[28%] sm:-right-[13%] sm:-top-[12%]"
           >
-            <Polaroid
-              src="/images/hero-toast.jpg"
-              alt="Glasses of champagne clinking in a toast"
-              caption="cheers!"
-              ratio="aspect-square"
-              sizes="(min-width: 640px) 160px, 112px"
-              priority
-            />
+            <div className="hero-bob">
+              <Polaroid
+                src="/images/hero-toast.jpg"
+                alt="Glasses of champagne clinking in a toast"
+                caption="cheers!"
+                ratio="aspect-square"
+                sizes="(min-width: 1024px) 150px, 110px"
+                priority
+              />
+            </div>
           </div>
 
           <div
             data-rotate="7"
             style={{ transform: "rotate(7deg)" }}
-            className="hero-polaroid absolute -bottom-6 -right-2 z-0 w-36 sm:-bottom-10 sm:-right-14 sm:w-52"
+            className="hero-polaroid absolute -bottom-[5%] -right-[9%] z-0 w-[38%] sm:-bottom-[7%] sm:-right-[16%]"
           >
-            <Polaroid
-              src="/images/hero-dance.jpg"
-              alt="Friends dancing under party lights"
-              caption="no sleep"
-              sizes="(min-width: 640px) 208px, 144px"
-              priority
-            />
+            <div className="hero-bob">
+              <Polaroid
+                src="/images/hero-dance.jpg"
+                alt="Friends dancing under party lights"
+                caption="no sleep"
+                sizes="(min-width: 1024px) 200px, 140px"
+                priority
+              />
+            </div>
           </div>
 
           <div className="bingo-card relative z-10 bg-[#FBF4E6] text-[#1B0E38] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)]">
-            <div className="flex items-end justify-between px-5 pb-3 pt-5 sm:px-6 sm:pt-6">
-              <div>
-                <h2 className="text-2xl font-extrabold leading-none tracking-tight sm:text-3xl">
-                  Memory card
-                </h2>
-                <p className="mt-1 font-[family-name:var(--font-hand)] text-xl leading-none text-[#8F6BFF] sm:text-2xl">
-                  the 2026 edition
-                </p>
-              </div>
+            <div className="px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
+              <h2 className="text-xl font-extrabold leading-none tracking-tight sm:text-3xl">
+                Memory card
+              </h2>
+              <p className="mt-1 font-[family-name:var(--font-hand)] text-lg leading-none text-[#8F6BFF] sm:text-2xl">
+                the 2026 edition
+              </p>
             </div>
 
-            <div className="mx-4 grid grid-cols-3 border border-[#1B0E38]/80 sm:mx-5">
+            <div className="mx-3 grid grid-cols-3 border border-[#1B0E38]/80 sm:mx-5">
               {moments.map((label) => (
                 <button
                   key={label}
                   type="button"
                   aria-pressed={checked.includes(label)}
                   onClick={(e) => toggleTile(label, e)}
-                  className={`bingo-cell relative flex aspect-square cursor-pointer items-center justify-center border-b border-r border-[#1B0E38]/20 p-2 text-center text-[11px] font-bold leading-tight transition-colors hover:bg-[#F3D9A0]/40 sm:text-sm [&:nth-child(3n)]:border-r-0 [&:nth-last-child(-n+3)]:border-b-0 ${focusRing}`}
+                  className={`bingo-cell relative flex aspect-square cursor-pointer items-center justify-center border-b border-r border-[#1B0E38]/20 p-1.5 text-center text-[10px] font-bold leading-tight transition-colors hover:bg-[#F3D9A0]/40 sm:p-2 sm:text-sm [&:nth-child(3n)]:border-r-0 [&:nth-last-child(-n+3)]:border-b-0 ${focusRing}`}
                 >
                   <span className="relative z-10">{label}</span>
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 100 100"
-                    className="pointer-events-none absolute inset-1"
+                    className="pointer-events-none absolute inset-0.5 sm:inset-1"
                     fill="none"
                   >
                     <path
@@ -597,12 +774,12 @@ export default function Home() {
               ))}
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t-2 border-dashed border-[#1B0E38]/25 px-5 py-4 sm:px-6">
-              <p className="font-[family-name:var(--font-hand)] text-xl text-[#1B0E38]/80 sm:text-2xl">
+            <div className="mt-3 flex items-center justify-between border-t-2 border-dashed border-[#1B0E38]/25 px-4 py-3 sm:mt-4 sm:px-6 sm:py-4">
+              <p className="font-[family-name:var(--font-hand)] text-lg text-[#1B0E38]/80 sm:text-2xl">
                 {scoreMessage(checked.length)}
               </p>
               <p
-                className={`score-number text-3xl font-extrabold tracking-tight ${
+                className={`score-number text-2xl font-extrabold tracking-tight sm:text-3xl ${
                   isComplete ? "text-[#8F6BFF]" : "text-[#FF5A7E]"
                 }`}
               >
@@ -616,11 +793,14 @@ export default function Home() {
       {/* Marquee of moments */}
       <div
         aria-hidden="true"
-        className="relative z-10 overflow-hidden border-y border-[#FBF4E6]/10 bg-[#F3D9A0] py-4 text-[#1B0E38]"
+        className="relative z-10 overflow-hidden border-y border-[#FBF4E6]/10 bg-[#F3D9A0] py-3 text-[#1B0E38] sm:py-4"
       >
-        <div className="marquee-track flex w-max items-center gap-8 whitespace-nowrap">
+        <div className="marquee-track flex w-max items-center whitespace-nowrap">
           {[...moments, ...moments, ...moments, ...moments].map((label, index) => (
-            <span key={index} className="flex items-center gap-8 text-xl font-extrabold tracking-tight sm:text-2xl">
+            <span
+              key={index}
+              className="flex items-center gap-6 pr-6 text-lg font-extrabold tracking-tight sm:gap-8 sm:pr-8 sm:text-2xl"
+            >
               {label}
               <Star size={16} fill="#FF5A7E" strokeWidth={0} />
             </span>
@@ -629,25 +809,22 @@ export default function Home() {
       </div>
 
       {/* How it works */}
-      <section className="relative z-10 bg-[#24124A] px-5 py-20 sm:px-6 sm:py-28 lg:px-12">
+      <section className="relative z-10 bg-[#24124A] px-5 py-16 sm:px-6 sm:py-24 lg:px-12 lg:py-28">
         <div className="mx-auto max-w-6xl">
-          <h2 className="max-w-xl text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
+          <h2 className="max-w-xl text-[clamp(2rem,7vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight">
             Three steps. Endless memories.
           </h2>
 
-          <div className="mt-16 space-y-24 sm:mt-24 sm:space-y-32">
+          <div className="mt-14 space-y-24 sm:mt-20 sm:space-y-32">
             {steps.map((step, index) => (
-              <div
-                key={step.title}
-                className="step grid items-center gap-10 md:grid-cols-12 md:gap-8"
-              >
+              <div key={step.title} className="step grid items-center gap-10 md:grid-cols-12 md:gap-8">
                 <div
-                  className={`relative mx-auto w-full max-w-xs md:col-span-5 md:max-w-none ${
-                    index % 2 === 0 ? "md:col-start-2" : "md:col-start-7 md:order-2"
+                  className={`relative mx-auto w-full max-w-[17rem] sm:max-w-xs md:col-span-5 md:max-w-none ${
+                    index % 2 === 0 ? "md:col-start-2" : "md:order-2 md:col-start-7"
                   }`}
                 >
                   <div
-                    className="step-photo mx-auto w-full max-w-xs"
+                    className="step-photo mx-auto w-full max-w-[17rem] sm:max-w-xs lg:max-w-sm"
                     data-rotate={step.rotate}
                     style={{ transform: `rotate(${step.rotate}deg)` }}
                   >
@@ -655,16 +832,17 @@ export default function Home() {
                       src={step.src}
                       alt={step.alt}
                       caption={step.caption}
-                      sizes="(min-width: 768px) 320px, 80vw"
+                      sizes="(min-width: 1024px) 384px, (min-width: 640px) 320px, 272px"
+                      lift
                     />
                   </div>
 
                   {index === steps.length - 1 && (
-                    <div className="absolute -bottom-10 -right-1 w-52 rotate-2 bg-[#FBF4E6] p-4 text-[#1B0E38] shadow-[0_20px_45px_-15px_rgba(0,0,0,0.7)] sm:-right-8 sm:w-60">
+                    <div className="absolute -bottom-8 -right-2 w-48 rotate-2 bg-[#FBF4E6] p-3 text-[#1B0E38] shadow-[0_20px_45px_-15px_rgba(0,0,0,0.7)] sm:-right-6 sm:w-56 sm:p-4 lg:-right-10 lg:w-60">
                       <p className="font-[family-name:var(--font-hand)] text-xl leading-none text-[#8F6BFF]">
                         last night&apos;s room
                       </p>
-                      <ol className="mt-2">
+                      <ol className="mt-2 text-sm sm:text-base">
                         {leaderboard.map((player, i) => (
                           <li
                             key={player.name}
@@ -683,18 +861,14 @@ export default function Home() {
 
                 <div
                   className={`step-text md:col-span-5 ${
-                    index % 2 === 0 ? "md:col-start-8" : "md:col-start-2 md:order-1"
+                    index % 2 === 0 ? "md:col-start-8" : "md:order-1 md:col-start-2"
                   }`}
                 >
-                  <p className="text-[6rem] font-extrabold leading-none tracking-tighter text-[#F3D9A0] sm:text-[8rem]">
+                  <p className="text-[5rem] font-extrabold leading-none tracking-tighter text-[#F3D9A0] sm:text-[7rem] lg:text-[8rem]">
                     {index + 1}
                   </p>
-                  <h3 className="-mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                    {step.title}
-                  </h3>
-                  <p className="mt-3 max-w-sm text-base leading-7 text-[#D9CFF0] sm:text-lg">
-                    {step.text}
-                  </p>
+                  <h3 className="-mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{step.title}</h3>
+                  <p className="mt-3 max-w-sm text-base leading-7 text-[#D9CFF0] sm:text-lg">{step.text}</p>
                 </div>
               </div>
             ))}
@@ -703,40 +877,71 @@ export default function Home() {
       </section>
 
       {/* Closing call to action over a photo */}
-      <section className="relative isolate z-10 overflow-hidden px-5 py-28 text-center sm:py-40">
-        <Image
-          src="/images/cta-bg.jpg"
-          alt=""
-          fill
-          sizes="100vw"
-          className="-z-10 object-cover"
-        />
+      <section className="relative isolate z-10 overflow-hidden bg-[#1B0E38] px-5 py-24 text-center sm:py-36 lg:py-44">
+        <Image src="/images/cta-bg.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover" />
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-gradient-to-b from-[#24124A] via-[#1B0E38]/75 to-[#1B0E38]/90"
         />
-        <div className="cta-content mx-auto max-w-3xl">
-          <h2 className="text-5xl font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-7xl">
+
+        {/* Planet and rising bubbles */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <svg
+            className="planet absolute right-[6%] top-6 w-14 sm:top-12 sm:w-20 lg:w-28"
+            viewBox="0 0 120 120"
+          >
+            <defs>
+              <linearGradient id="planetGradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#FF5A7E" />
+                <stop offset="1" stopColor="#8F6BFF" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-20 60 60)">
+              <ellipse cx="60" cy="60" rx="58" ry="15" fill="none" stroke="#F3D9A0" strokeWidth="5" opacity="0.55" />
+            </g>
+            <circle cx="60" cy="60" r="32" fill="url(#planetGradient)" />
+            <path d="M30 52 Q60 62 90 50" stroke="#FBF4E6" strokeOpacity="0.35" strokeWidth="4" fill="none" strokeLinecap="round" />
+            <path d="M29 68 Q60 78 91 66" stroke="#FBF4E6" strokeOpacity="0.25" strokeWidth="4" fill="none" strokeLinecap="round" />
+            <g transform="rotate(-20 60 60)">
+              <path d="M2 60 A58 15 0 0 0 118 60" fill="none" stroke="#F3D9A0" strokeWidth="5" strokeLinecap="round" />
+            </g>
+          </svg>
+
+          <div className="absolute inset-0 motion-reduce:hidden">
+            {bubbles.map((bubble, index) => (
+              <span
+                key={index}
+                className="bubble absolute bottom-0 rounded-full border border-[#F3D9A0]/60 bg-[#F3D9A0]/10 opacity-0"
+                style={{ left: bubble.left, width: bubble.size, height: bubble.size }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="cta-content relative mx-auto max-w-3xl">
+          <h2 className="text-[clamp(2.5rem,9vw,4.75rem)] font-extrabold leading-[0.95] tracking-[-0.04em]">
             Who had the wildest year?
           </h2>
           <p className="mx-auto mt-5 max-w-md text-base text-[#D9CFF0] sm:text-lg">
             Start a room, send the code and find out tonight.
           </p>
-          <Link
-            href="/host"
-            onClick={(e) =>
-              burst({ x: e.clientX, y: e.clientY, count: 60, angle: 90, spread: 160, power: 320 })
-            }
-            className={`mt-8 inline-flex items-center gap-2 rounded-full bg-[#FF5A7E] px-10 py-5 text-lg font-bold text-[#1B0E38] transition-transform duration-300 hover:-translate-y-1 hover:bg-[#F3D9A0] ${focusRing}`}
-          >
-            Create a game
-            <ArrowUpRight size={20} />
-          </Link>
+          <div className="magnetic mt-8 inline-block">
+            <Link
+              href="/host"
+              onClick={(e) =>
+                burst({ x: e.clientX, y: e.clientY, count: 60, angle: 90, spread: 160, power: 320 })
+              }
+              className={`inline-flex items-center gap-2 rounded-full bg-[#FF5A7E] px-8 py-4 text-base font-bold text-[#1B0E38] transition-colors duration-300 hover:bg-[#F3D9A0] sm:px-10 sm:py-5 sm:text-lg ${focusRing}`}
+            >
+              Create a game
+              <ArrowUpRight size={20} />
+            </Link>
+          </div>
         </div>
       </section>
 
       <footer className="relative z-10 border-t border-[#FBF4E6]/10 bg-[#1B0E38] px-5 py-8 sm:px-6 sm:py-10 lg:px-12">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 sm:flex-row">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 sm:flex-row 2xl:max-w-[90rem]">
           <Link href="/" className={`text-xl font-extrabold tracking-tight ${focusRing}`}>
             champagneravebingo<span className="text-[#FF5A7E]">.</span>
           </Link>
