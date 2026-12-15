@@ -78,11 +78,16 @@ const stars = [
 
 const bubbles = [
   { left: "6%", size: 10 },
+  { left: "14%", size: 18 },
+  { left: "24%", size: 8 },
+  { left: "33%", size: 14 },
   { left: "43%", size: 20 },
+  { left: "52%", size: 9 },
+  { left: "62%", size: 16 },
+  { left: "71%", size: 11 },
   { left: "80%", size: 19 },
+  { left: "88%", size: 9 },
   { left: "94%", size: 14 },
-  { left: "25%", size: 12 },
-  { left: "64%", size: 11 },
 ];
 
 const CONFETTI_COLORS = ["#F3D9A0", "#FF5A7E", "#8F6BFF", "#FBF4E6", "#FFC857"];
@@ -298,22 +303,18 @@ export default function Home() {
           )
           .fromTo(".bingo-cell", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, stagger: 0.05 }, "-=0.5");
 
-        // Keep the decorative drift for larger screens; the card stays calm on phones.
-        if (desktop) {
-          gsap.to(".hero-bob", {
-            y: "random(-6, 6)",
-            duration: "random(3.5, 5)",
-            repeat: -1,
-            yoyo: true,
-            repeatRefresh: true,
-            ease: "sine.inOut",
-          });
-        }
+        // Polaroids drift gently (inner wrapper, so it never fights the entrance tween)
+        gsap.to(".hero-bob", {
+          y: "random(-8, 8)",
+          duration: "random(2.5, 4)",
+          repeat: -1,
+          yoyo: true,
+          repeatRefresh: true,
+          ease: "sine.inOut",
+        });
 
-        // ---- Marquee (slow, low-contrast motion; no jump between repeated items) ----
-        if (desktop) {
-          gsap.to(".marquee-track", { xPercent: -50, duration: 48, ease: "none", repeat: -1 });
-        }
+        // ---- Marquee (padding on items, not gap, so the loop has no jump) ----
+        gsap.to(".marquee-track", { xPercent: -50, duration: 36, ease: "none", repeat: -1 });
 
         // ---- Sky: twinkling stars ----
         gsap.to(".twinkle", {
@@ -328,8 +329,8 @@ export default function Home() {
           stagger: { each: 0.12 },
         });
 
-        // ---- Sky: an occasional shooting star on larger screens ----
-        if (desktop) gsap.utils.toArray<HTMLElement>(".shoot").forEach((el, i) => {
+        // ---- Sky: an occasional shooting star ----
+        gsap.utils.toArray<HTMLElement>(".shoot").forEach((el, i) => {
           gsap
             .timeline({ repeat: -1, repeatDelay: 7 + i * 4, delay: 2.5 + i * 3 })
             .set(el, { opacity: 0, x: 0 })
@@ -338,17 +339,15 @@ export default function Home() {
             .to(el, { opacity: 0, duration: 0.3 }, 0.7);
         });
 
-        // ---- UFO: a tiny easter egg, limited to desktop so the hero stays focused ----
-        if (desktop) {
-          gsap.fromTo(
-            ".ufo-fly",
-            { x: "-25vw" },
-            { x: "125vw", duration: 20, repeat: -1, repeatDelay: 8, ease: "none" }
-          );
-          gsap.to(".ufo-wobble", { y: 16, rotation: 4, duration: 1.6, repeat: -1, yoyo: true, ease: "sine.inOut" });
-          gsap.to(".ufo-beam", { opacity: 0.08, duration: 1, repeat: -1, yoyo: true, ease: "sine.inOut" });
-          gsap.to(".ufo-light", { opacity: 0.15, duration: 0.5, repeat: -1, yoyo: true, stagger: { each: 0.22 } });
-        }
+        // ---- UFO: outer element flies, inner element wobbles ----
+        gsap.fromTo(
+          ".ufo-fly",
+          { x: "-25vw" },
+          { x: "125vw", duration: 16, repeat: -1, repeatDelay: 4, ease: "none" }
+        );
+        gsap.to(".ufo-wobble", { y: 22, rotation: 6, duration: 1.2, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to(".ufo-beam", { opacity: 0.08, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to(".ufo-light", { opacity: 0.15, duration: 0.35, repeat: -1, yoyo: true, stagger: { each: 0.18 } });
 
         // ---- Steps: photo drops in like a polaroid, text and rows follow ----
         gsap.utils.toArray<HTMLElement>(".step").forEach((step) => {
@@ -401,12 +400,10 @@ export default function Home() {
         );
 
         // Planet floats and tilts
-        if (desktop) {
-          gsap.to(".planet", { y: -10, rotation: 6, duration: 4.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
-        }
+        gsap.to(".planet", { y: -14, rotation: 8, duration: 3.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
 
         // Champagne bubbles rise from the bottom
-        if (desktop) gsap.utils.toArray<HTMLElement>(".bubble").forEach((bubble) => {
+        gsap.utils.toArray<HTMLElement>(".bubble").forEach((bubble) => {
           const rise = (bubble.parentElement?.offsetHeight ?? 500) + 40;
           const duration = gsap.utils.random(6, 10);
           const delay = gsap.utils.random(0, 6);
@@ -553,7 +550,7 @@ export default function Home() {
       {/* UFO */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-24 z-[1] hidden motion-reduce:hidden sm:top-28 sm:block lg:top-32"
+        className="pointer-events-none absolute left-0 top-24 z-[1] motion-reduce:hidden sm:top-28 lg:top-32"
       >
         <div className="ufo-fly">
           <div className="ufo-wobble">
@@ -575,11 +572,11 @@ export default function Home() {
       </div>
 
       {/* Navigation */}
-      <nav className="relative z-50 mx-auto flex w-full max-w-[82rem] items-center justify-between gap-4 px-5 py-5 sm:px-8 sm:py-6 lg:px-12">
+      <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12 2xl:max-w-[90rem]">
         <Link
           href="/"
           onClick={closeMenu}
-          className={`shrink-0 text-[clamp(1rem,4.2vw,1.5rem)] font-extrabold tracking-[-0.04em] ${focusRing}`}
+          className={`text-lg font-extrabold tracking-tight min-[400px]:text-xl sm:text-2xl ${focusRing}`}
         >
           champagneravebingo<span className="text-[#FF5A7E]">.</span>
         </Link>
@@ -617,7 +614,7 @@ export default function Home() {
         {isMenuOpen && (
           <div
             id="mobile-navigation"
-            className="mobile-menu-enter absolute left-4 right-4 top-full mt-2 rounded-2xl border border-[#FBF4E6]/10 bg-[#24124A] p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] sm:left-8 sm:right-8 md:hidden"
+            className="absolute left-5 right-5 top-full mt-2 rounded-2xl border border-[#FBF4E6]/10 bg-[#24124A] p-4 shadow-2xl sm:left-6 sm:right-6 md:hidden"
           >
             <div className="flex flex-col gap-1">
               <Link href="/leaderboard" onClick={closeMenu} className={`rounded-xl px-4 py-4 text-sm font-bold hover:bg-[#1B0E38] ${focusRing}`}>
@@ -640,9 +637,9 @@ export default function Home() {
       </nav>
 
       {/* Hero */}
-      <section className="relative z-10 mx-auto grid w-full max-w-[82rem] items-center gap-12 px-5 pb-16 pt-8 sm:gap-14 sm:px-8 sm:pb-24 sm:pt-14 lg:grid-cols-2 lg:gap-16 lg:px-12 lg:pb-32 lg:pt-20">
+      <section className="relative z-10 mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-8 sm:px-6 sm:pb-24 sm:pt-14 lg:grid-cols-2 lg:gap-20 lg:px-12 lg:pb-32 lg:pt-20 2xl:max-w-[90rem]">
         <div>
-          <h1 className="text-[clamp(2.75rem,10vw,5rem)] font-extrabold leading-[0.92] tracking-[-0.055em] lg:text-[clamp(3.5rem,5.2vw,6rem)]">
+          <h1 className="text-[clamp(2.75rem,11vw,5rem)] font-extrabold leading-[0.92] tracking-[-0.04em] lg:text-[clamp(3.25rem,5.6vw,6rem)]">
             <span className="block overflow-hidden pb-[0.08em]">
               <span className="hero-line block text-[#FBF4E6]">Your year.</span>
             </span>
@@ -659,14 +656,14 @@ export default function Home() {
             tick off your moments and see who had the wildest year.
           </p>
 
-          <div className="hero-copy mt-8 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap sm:gap-4">
+          <div className="hero-copy mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4">
             <div className="magnetic">
               <Link
                 href="/host"
                 onClick={(e) =>
                   burst({ x: e.clientX, y: e.clientY, count: 50, angle: 90, spread: 140, power: 280 })
                 }
-                className={`group flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#FF5A7E] px-7 py-3.5 font-bold text-[#1B0E38] shadow-[0_10px_30px_-14px_rgba(255,90,126,0.8)] transition-[background-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-[#F3D9A0] hover:shadow-[0_14px_32px_-14px_rgba(243,217,160,0.75)] active:translate-y-0 active:scale-[0.98] min-[420px]:px-6 ${focusRing}`}
+                className={`flex items-center justify-center gap-2 rounded-full bg-[#FF5A7E] px-8 py-4 font-bold text-[#1B0E38] transition-colors duration-300 hover:bg-[#F3D9A0] ${focusRing}`}
               >
                 Create a game
               </Link>
@@ -674,7 +671,7 @@ export default function Home() {
             <div className="magnetic">
               <Link
                 href="/join"
-                className={`flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#FBF4E6]/25 px-7 py-3.5 font-bold transition-[background-color,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-[#F3D9A0] hover:bg-[#FBF4E6]/5 active:translate-y-0 active:scale-[0.98] min-[420px]:px-6 ${focusRing}`}
+                className={`flex items-center justify-center gap-2 rounded-full border-2 border-[#FBF4E6]/25 px-8 py-4 font-bold transition-colors duration-300 hover:border-[#F3D9A0] ${focusRing}`}
               >
                 Join your friends
                 <ArrowRight size={18} />
@@ -738,7 +735,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="bingo-card relative z-10 overflow-hidden rounded-[1.25rem] border border-white/60 bg-[#FBF4E6] text-[#1B0E38] shadow-[0_30px_70px_-24px_rgba(0,0,0,0.85)] sm:rounded-[1.75rem]">
+          <div className="bingo-card relative z-10 bg-[#FBF4E6] text-[#1B0E38] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)]">
             <div className="px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
               <h2 className="text-xl font-extrabold leading-none tracking-tight sm:text-3xl">
                 Memory card
@@ -755,7 +752,7 @@ export default function Home() {
                   type="button"
                   aria-pressed={checked.includes(label)}
                   onClick={(e) => toggleTile(label, e)}
-                  className={`bingo-cell relative flex aspect-square cursor-pointer touch-manipulation items-center justify-center border-b border-r border-[#1B0E38]/20 p-1.5 text-center text-[10px] font-bold leading-tight transition-[background-color,transform] duration-200 hover:bg-[#F3D9A0]/40 active:scale-[0.96] sm:p-2 sm:text-sm [&:nth-child(3n)]:border-r-0 [&:nth-last-child(-n+3)]:border-b-0 ${focusRing}`}
+                  className={`bingo-cell relative flex aspect-square cursor-pointer items-center justify-center border-b border-r border-[#1B0E38]/20 p-1.5 text-center text-[10px] font-bold leading-tight transition-colors hover:bg-[#F3D9A0]/40 sm:p-2 sm:text-sm [&:nth-child(3n)]:border-r-0 [&:nth-last-child(-n+3)]:border-b-0 ${focusRing}`}
                 >
                   <span className="relative z-10">{label}</span>
                   <svg
@@ -812,8 +809,8 @@ export default function Home() {
       </div>
 
       {/* How it works */}
-      <section className="relative z-10 bg-[#24124A] px-5 py-16 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
-        <div className="mx-auto max-w-[74rem]">
+      <section className="relative z-10 bg-[#24124A] px-5 py-16 sm:px-6 sm:py-24 lg:px-12 lg:py-28">
+        <div className="mx-auto max-w-6xl">
           <h2 className="max-w-xl text-[clamp(2rem,7vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight">
             Three steps. Endless memories.
           </h2>
@@ -910,7 +907,7 @@ export default function Home() {
             </g>
           </svg>
 
-          <div className="absolute inset-0 hidden motion-reduce:hidden sm:block">
+          <div className="absolute inset-0 motion-reduce:hidden">
             {bubbles.map((bubble, index) => (
               <span
                 key={index}
@@ -943,8 +940,8 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="relative z-10 border-t border-[#FBF4E6]/10 bg-[#1B0E38] px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
-        <div className="mx-auto flex w-full max-w-[82rem] flex-col items-center justify-between gap-5 sm:flex-row">
+      <footer className="relative z-10 border-t border-[#FBF4E6]/10 bg-[#1B0E38] px-5 py-8 sm:px-6 sm:py-10 lg:px-12">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 sm:flex-row 2xl:max-w-[90rem]">
           <Link href="/" className={`text-xl font-extrabold tracking-tight ${focusRing}`}>
             champagneravebingo<span className="text-[#FF5A7E]">.</span>
           </Link>
