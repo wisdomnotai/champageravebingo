@@ -525,6 +525,12 @@ export default function HostPage() {
         throw new Error(result.error || "Unable to create your game.");
       }
 
+      if (typeof result.recoveryCode === "string") {
+        window.sessionStorage.setItem(
+          `crb-host-recovery-${result.game.roomCode}`,
+          result.recoveryCode
+        );
+      }
       setCreatedGame(result.game);
       setStep("created");
       router.push(`/host/${result.game.roomCode}`);

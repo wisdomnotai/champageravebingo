@@ -109,6 +109,16 @@ create table public.game_public_state (
   updated_at timestamptz not null default now()
 );
 
+-- Store recovery credentials separately so existing games columns need not change.
+create table public.host_recovery (
+  game_id uuid primary key references public.games(id) on delete cascade,
+  token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  expires_at timestamptz not null,
+  failed_attempts integer not null default 0 check (failed_attempts >= 0),
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+
 create table public.players (
   id uuid primary key default pg_catalog.gen_random_uuid(),
   game_id uuid not null references public.games(id) on delete cascade,
@@ -154,12 +164,15 @@ create table public.player_scores (
 create index player_scores_leaderboard_idx on public.player_scores (game_id, score desc, updated_at asc);
 
 alter table public.game_public_state enable row level security;
+alter table public.host_recovery enable row level security;
 alter table public.players enable row level security;
 alter table public.player_sessions enable row level security;
 alter table public.player_board_squares enable row level security;
 alter table public.player_scores enable row level security;
 
--- Browser-readable tables contain only public-safe room/roster/score data.
+-- DRAFT SECURITY LIMITATION: these policies expose these rows across every room.
+-- Do not deploy as-is. Replace with room-scoped authorization before production.
+-- Browser-readable tables exclude host credentials, player sessions, and board answers.
 create policy "public can read game status" on public.game_public_state
   for select to anon, authenticated using (true);
 create policy "public can read roster" on public.players
@@ -168,7 +181,7 @@ create policy "public can read leaderboard" on public.player_scores
   for select to anon, authenticated using (true);
 
 -- Explicitly no browser write/read grants for credential or per-player board tables.
-revoke all on public.game_public_state, public.players, public.player_sessions,
+revoke all on public.game_public_state, public.host_recovery, public.players, public.player_sessions,
   public.player_board_squares, public.player_scores from anon, authenticated;
 grant select on public.game_public_state, public.players, public.player_scores to anon, authenticated;
 
@@ -331,9 +344,12 @@ end $$;
 
 create or replace function public.crb_remove_player(p_game_id uuid, p_player_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
-
+declare v_status text;
+begin
   perform 1 from public.games where id = p_game_id for update;
   if not found then raise exception 'ROOM_NOT_FOUND'; end if;
+  select status into v_status from public.game_public_state where game_id = p_game_id for update;
+  if v_status = 'completed' then raise exception 'GAME_COMPLETED'; end if;
   update public.players set status = 'removed', removed_at = now()
     where id = p_player_id and game_id = p_game_id and status = 'active';
   if not found then raise exception 'PLAYER_NOT_FOUND'; end if;
@@ -342,13 +358,44 @@ end $$;
 
 create or replace function public.crb_complete_game(p_game_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
-revoke all on function public.crb_register_player(text, text, text) from public, anon, authenticated;
+begin
   perform 1 from public.games where id = p_game_id for update;
   if not found then raise exception 'ROOM_NOT_FOUND'; end if;
   update public.game_public_state set status = 'completed', updated_at = now()
     where game_id = p_game_id and status = 'in_progress';
   if not found then raise exception 'GAME_NOT_IN_PROGRESS'; end if;
 end $$;
+
+create or replace function public.crb_recover_host(
+  p_game_id uuid,
+  p_recovery_hash text,
+  p_new_host_hash text,
+  p_new_recovery_hash text
+) returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_recovery public.host_recovery%rowtype;
+begin
+  select * into v_recovery from public.host_recovery where game_id = p_game_id for update;
+  if not found or v_recovery.expires_at <= now()
+     or (v_recovery.locked_until is not null and v_recovery.locked_until > now()) then
+    return false;
+  end if;
+  if v_recovery.token_hash <> p_recovery_hash then
+    update public.host_recovery
+      set failed_attempts = failed_attempts + 1,
+          locked_until = case when failed_attempts + 1 >= 5 then now() + interval '15 minutes' else locked_until end,
+          updated_at = now()
+      where game_id = p_game_id;
+    return false;
+  end if;
+  update public.games set host_token_hash = p_new_host_hash where id = p_game_id;
+  update public.host_recovery set token_hash = p_new_recovery_hash, failed_attempts = 0,
+      locked_until = null, expires_at = least(v_recovery.expires_at, now() + interval '30 days'), updated_at = now()
+    where game_id = p_game_id;
+  return true;
+end $$;
+
+revoke all on function public.crb_register_player(text, text, text) from public, anon, authenticated;
+revoke all on function public.crb_recover_host(uuid, text, text, text) from public, anon, authenticated;
 revoke all on function public.crb_mark_square(text, integer) from public, anon, authenticated;
 revoke all on function public.crb_start_game(uuid) from public, anon, authenticated;
 revoke all on function public.crb_remove_player(uuid, uuid) from public, anon, authenticated;
@@ -358,6 +405,7 @@ grant execute on function public.crb_mark_square(text, integer) to service_role;
 grant execute on function public.crb_start_game(uuid) to service_role;
 grant execute on function public.crb_remove_player(uuid, uuid) to service_role;
 grant execute on function public.crb_complete_game(uuid) to service_role;
+grant execute on function public.crb_recover_host(uuid, text, text, text) to service_role;
 
 -- Add only safe realtime-readable tables. No host hashes, player sessions, or boards are published.
 do $$

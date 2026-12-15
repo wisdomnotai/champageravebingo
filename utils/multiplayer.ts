@@ -53,7 +53,11 @@ export async function authorizeHost(request: NextRequest, roomCode: string) {
     .select("id, title, room_code, board_size, status, expires_at, host_token_hash")
     .eq("room_code", normalized)
     .maybeSingle();
-  if (!data || !safeHashEqual(hashCredential(token), data.host_token_hash)) return null;
+  if (
+    !data ||
+    (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) ||
+    !safeHashEqual(hashCredential(token), data.host_token_hash)
+  ) return null;
   return data as RoomGame & { host_token_hash: string };
 }
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeHost, PLAYER_LIMIT, MINIMUM_PLAYERS } from "../../../../../utils/multiplayer";
 import { createAdminClient } from "../../../../../utils/supabase/admin";
+import { getPublicAppUrl } from "../../../../../utils/app-url";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,13 @@ export async function GET(
     ]);
     if (playersError) throw playersError;
     if (scoresError) throw scoresError;
+
+    const { data: recoveryRecord, error: recoveryError } = await supabase
+      .from("host_recovery")
+      .select("game_id")
+      .eq("game_id", game.id)
+      .maybeSingle();
+    if (recoveryError) throw recoveryError;
 
     const { data: initialPublicState, error: stateError } = await supabase
       .from("game_public_state")
@@ -44,7 +52,8 @@ export async function GET(
       scores: scores ?? [],
       playerLimit: publicState?.player_limit ?? PLAYER_LIMIT,
       minimumPlayers: publicState?.minimum_players ?? MINIMUM_PLAYERS,
-      inviteUrl: new URL(`/join/${game.room_code}`, request.nextUrl.origin).toString(),
+      recoveryAvailable: Boolean(recoveryRecord),
+      inviteUrl: `${getPublicAppUrl(request)}/join/${game.room_code}`,
     });
   } catch (error) {
     console.error("Host dashboard lookup failed:", error);

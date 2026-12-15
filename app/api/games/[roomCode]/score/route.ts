@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizePlayer } from "../../../../../utils/multiplayer";
 import { createAdminClient } from "../../../../../utils/supabase/admin";
+import { isSameOriginMutation } from "../../../../../utils/request-security";
 
 export const runtime = "nodejs";
 
@@ -8,6 +9,7 @@ export async function POST(
   request: NextRequest,
   context: RouteContext<"/api/games/[roomCode]/score">
 ) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Request origin rejected." }, { status: 403 });
   const { roomCode } = await context.params;
   const auth = await authorizePlayer(request, roomCode);
   if (!auth) return NextResponse.json({ error: "Your player session is invalid or has been removed." }, { status: 401 });

@@ -8,7 +8,7 @@ The game-creation API currently writes `games(title, room_code, board_size, stat
 
 Read [the multiplayer database proposal](docs/MULTIPLAYER-DATABASE.md) before applying [the draft SQL migration](supabase/migrations/202612150001_multiplayer_draft.sql). The migration is **not verified or applied**. It has preflight assertions and is additive, but must be compared to an actual schema-only Supabase export, adjusted if needed, and explicitly approved before execution. Do not run it on production yet.
 
-The proposed additions are `game_public_state`, `players`, `player_sessions`, `player_board_squares`, and `player_scores`; the draft also establishes the room-code unique index if absent. Existing games/questions are not deleted or rewritten. Public Realtime access is limited to safe room state, roster, and leaderboard rows; host credentials and player sessions/boards remain server-only.
+The proposed additions are `game_public_state`, `host_recovery`, `players`, `player_sessions`, `player_board_squares`, and `player_scores`; the draft also establishes the room-code unique index if absent. Existing games/questions are not deleted or rewritten. The migration remains unverified and is not approved to run.
 
 ## Environment
 
@@ -17,8 +17,9 @@ Keep these variables set in local `.env.local` and in Vercel project settings:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `SUPABASE_SECRET_KEY` — server only; never rename this with a `NEXT_PUBLIC_` prefix or expose it in browser code.
+- `NEXT_PUBLIC_APP_URL` — required for production canonical invite links, e.g. `https://champagneravebingo.vercel.app`. For Vercel Preview deployments, the app uses the per-deployment `VERCEL_URL` over this production URL. Local development uses the current request origin.
 
-No new environment variables are required by the implementation. Do not commit `.env.local` or secret values.
+Do not commit `.env.local` or secret values.
 
 ## Run locally
 
@@ -39,4 +40,4 @@ No new environment variables are required by the implementation. Do not commit `
 
 ## Current implementation boundary
 
-The app code is written against the proposed multiplayer schema and passes lint/build, but **no live database operations have been verified** because the repository contains no schema export and no remote database-inspection integration. The homepage remains unchanged. Anonymous player sessions are cookie identities; as with other no-account systems, deleting cookies can create a new identity, so a person cannot be permanently banned across browsers without an additional verified identity/anti-abuse mechanism. Add deployment-level rate limiting for room-code lookup/join before public production use.
+The app code is written against the proposed multiplayer schema, but **no live database operations have been verified** because the repository contains no schema export and no remote database-inspection integration. Host recovery is issued only when the draft `host_recovery` table is present. The draft's public SELECT RLS policies are not room-scoped and can expose roster/score rows across rooms; do not deploy those policies as-is. Realtime room-scoped authorization needs a reviewed solution before production. Add deployment-level rate limiting for room-code lookup/join. Anonymous player sessions are cookie identities; deleting cookies can create a new identity, so permanent person-level bans across browsers require an additional verified identity/anti-abuse mechanism.

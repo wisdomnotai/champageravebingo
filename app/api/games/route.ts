@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
 import { createAdminClient } from "../../../utils/supabase/admin";
+import { isSameOriginMutation } from "../../../utils/request-security";
 
 export const runtime = "nodejs";
 
@@ -13,11 +14,16 @@ const generateHostToken = () => {
   return randomBytes(32).toString("hex");
 };
 
+const generateRecoveryCode = () => randomBytes(16).toString("hex").toUpperCase();
+
 const hashToken = (token: string) => {
   return createHash("sha256").update(token).digest("hex");
 };
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ error: "Request origin rejected." }, { status: 403 });
+  }
   try {
     const body = await request.json();
 
@@ -65,6 +71,8 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
     const hostToken = generateHostToken();
     const hostTokenHash = hashToken(hostToken);
+    const recoveryCode = generateRecoveryCode();
+    const recoveryCodeHash = hashToken(recoveryCode.toLowerCase());
 
     let game = null;
     let lastError = null;
@@ -140,6 +148,16 @@ export async function POST(request: NextRequest) {
       console.warn("Multiplayer state was not initialized; apply the reviewed migration to enable multiplayer.");
     }
 
+    const { error: recoveryError } = await supabase.from("host_recovery").insert({
+      game_id: game.id,
+      token_hash: recoveryCodeHash,
+      expires_at: game.expires_at ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+    if (recoveryError) {
+      // Do not turn a successful legacy game creation into a failure before migration approval.
+      console.warn("Host recovery is unavailable until the reviewed multiplayer migration is applied.");
+    }
+
     const response = NextResponse.json(
       {
         success: true,
@@ -151,6 +169,8 @@ export async function POST(request: NextRequest) {
           status: game.status,
           expiresAt: game.expires_at,
         },
+        // The raw recovery code is shown once to this host, never placed in a URL or cookie.
+        recoveryCode: recoveryError ? null : recoveryCode,
       },
       { status: 201 }
     );
@@ -162,7 +182,9 @@ export async function POST(request: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       path: "/",
-      expires: new Date(game.expires_at),
+      expires: game.expires_at
+        ? new Date(game.expires_at)
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     });
 
     return response;

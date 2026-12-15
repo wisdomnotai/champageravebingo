@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Check, Copy, Crown, LoaderCircle, Mail, MessageCircle, PartyPopper, Play, Radio, Trash2, Users } from "lucide-react";
 import gsap from "gsap";
 import { PartyCard, RoomPageShell } from "../../../components/multiplayer/RoomPageShell";
@@ -14,6 +15,7 @@ type Dashboard = {
   players: Player[];
   playerLimit: number;
   minimumPlayers: number;
+  recoveryAvailable: boolean;
   inviteUrl: string;
 };
 
@@ -25,6 +27,7 @@ export default function HostDashboard({ roomCode }: { roomCode: string }) {
   const [starting, setStarting] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [copied, setCopied] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
 
   const refresh = useCallback(async () => {
     const response = await fetch(`/api/games/${roomCode}/dashboard`, { cache: "no-store" });
@@ -42,6 +45,15 @@ export default function HostDashboard({ roomCode }: { roomCode: string }) {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
     return () => window.clearTimeout(timer);
   }, [refresh]);
+
+  useEffect(() => {
+    const key = `crb-host-recovery-${roomCode}`;
+    const value = window.sessionStorage.getItem(key);
+    if (!value) return;
+    window.sessionStorage.removeItem(key);
+    const timer = window.setTimeout(() => setRecoveryCode(value), 0);
+    return () => window.clearTimeout(timer);
+  }, [roomCode]);
 
   const inviteText = useMemo(() => data ? `You’re invited to ${data.game.title}! Join the game: ${data.inviteUrl}` : "", [data]);
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(inviteText)}`;
@@ -90,7 +102,7 @@ export default function HostDashboard({ roomCode }: { roomCode: string }) {
     await refresh();
   };
 
-  if (error && !data) return <RoomPageShell narrow><PartyCard><p className="text-[#FF8CA3]">{error}</p></PartyCard></RoomPageShell>;
+  if (error && !data) return <RoomPageShell narrow><PartyCard><p role="alert" className="text-[#FF8CA3]">{error}</p><p className="mt-2 text-sm text-[#D9CFF0]">If you lost the host session, recover it with the recovery code you saved when creating the room.</p><Link href={`/host/recover/${roomCode}`} className="mt-5 flex min-h-12 items-center justify-center rounded-full bg-[#F3D9A0] px-5 font-bold text-[#1B0E38]">Recover host access</Link></PartyCard></RoomPageShell>;
   if (!data) return <RoomPageShell narrow><div className="flex justify-center py-24"><LoaderCircle className="animate-spin text-[#F3D9A0]" /></div></RoomPageShell>;
 
   const canStart = data.game.status === "waiting" && data.players.length >= data.minimumPlayers;
@@ -106,6 +118,9 @@ export default function HostDashboard({ roomCode }: { roomCode: string }) {
       </div>
 
       {error && <p role="alert" className="mb-5 rounded-xl border border-red-300/25 bg-red-400/10 p-4 text-sm text-red-100">{error}</p>}
+
+      {recoveryCode && <PartyCard className="mb-5 !border-[#F3D9A0]/30 !bg-[#F3D9A0]/[0.08] !p-5"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-extrabold text-[#F3D9A0]">Save your host recovery code</p><p className="mt-1 text-xs text-[#D9CFF0]">Shown only once. Keep it private; it restores control of this room.</p><p className="mt-3 break-all font-mono text-lg font-black tracking-widest text-white">{recoveryCode}</p></div><button type="button" onClick={() => void copy("recovery", recoveryCode)} className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-[#F3D9A0]/40 px-4 text-sm font-bold text-[#F3D9A0]">{copied === "recovery" ? <Check size={16}/> : <Copy size={16}/>} {copied === "recovery" ? "Copied" : "Copy code"}</button></div></PartyCard>}
+      {!data.recoveryAvailable && !recoveryCode && <p className="mb-5 rounded-xl border border-amber-200/20 bg-amber-200/[0.06] p-3 text-xs text-amber-100">No host recovery code is registered for this room. Keep this browser session; recovery requires the approved multiplayer migration and a newly created room.</p>}
 
       <div className="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
         <PartyCard>
