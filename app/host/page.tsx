@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,8 +17,11 @@ import {
   LoaderCircle,
   PartyPopper,
   Sparkles,
+  Star,
   WandSparkles,
 } from "lucide-react";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const starterQuestions = [
   "Went on a spontaneous trip",
@@ -53,6 +57,67 @@ const boardSizes = [
   { size: 5, total: 25, label: "Full experience", description: "The ultimate bingo challenge." },
 ];
 
+const hostStars = [
+  { top: "6%", left: "7%", size: 14 },
+  { top: "13%", left: "29%", size: 10 },
+  { top: "7%", left: "53%", size: 16 },
+  { top: "18%", left: "75%", size: 10 },
+  { top: "9%", left: "91%", size: 13 },
+  { top: "42%", left: "4%", size: 12 },
+  { top: "65%", left: "96%", size: 11 },
+];
+
+const hostMarquee = [
+  "Your year",
+  "Your people",
+  "Your bingo",
+  "Make a memory",
+];
+
+function hostConfettiBurst(x: number, y: number) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const colors = ["#F3D9A0", "#FF5A7E", "#8F6BFF", "#FBF4E6", "#FFC857"];
+
+  for (let index = 0; index < 42; index++) {
+    const piece = document.createElement("span");
+    const size = gsap.utils.random(6, 12);
+    const angle = gsap.utils.random(25, 155) * (Math.PI / 180);
+    const distance = gsap.utils.random(100, 300);
+    const dx = Math.cos(angle) * distance;
+    const dy = -Math.sin(angle) * distance;
+
+    Object.assign(piece.style, {
+      position: "fixed",
+      left: `${x}px`,
+      top: `${y}px`,
+      width: `${size}px`,
+      height: `${size * 1.6}px`,
+      borderRadius: "2px",
+      backgroundColor: gsap.utils.random(colors),
+      pointerEvents: "none",
+      zIndex: "9999",
+    });
+    document.body.appendChild(piece);
+
+    gsap
+      .timeline({ onComplete: () => piece.remove() })
+      .to(piece, { x: dx, y: dy, duration: 0.65, ease: "power2.out" })
+      .to(
+        piece,
+        {
+          x: dx + gsap.utils.random(-50, 50),
+          y: dy + gsap.utils.random(140, 280),
+          opacity: 0,
+          duration: 1.1,
+          ease: "power1.in",
+        },
+        "-=0.05"
+      );
+    gsap.to(piece, { rotation: gsap.utils.random(-540, 540), duration: 1.7, ease: "none" });
+  }
+}
+
 type Step = "details" | "questions" | "review" | "created";
 
 type CreatedGame = {
@@ -77,6 +142,7 @@ export default function HostPage() {
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const pageRef = useRef<HTMLDivElement>(null);
+  const previousBoardSize = useRef(boardSize);
 
   const totalSquares = boardSize * boardSize;
   const activeQuestions = questions.slice(0, totalSquares);
@@ -93,58 +159,363 @@ export default function HostPage() {
       : "";
 
   useEffect(() => {
+    const mm = gsap.matchMedia();
+
+    mm.add(
+      {
+        motionOk: "(prefers-reduced-motion: no-preference)",
+        desktop: "(min-width: 1024px) and (hover: hover)",
+      },
+      (context) => {
+        const { motionOk, desktop } = context.conditions as {
+          motionOk: boolean;
+          desktop: boolean;
+        };
+        if (!motionOk) return;
+        const cleanups: Array<() => void> = [];
+
+        gsap.to(".host-twinkle", {
+          scale: "random(0.55, 1.45)",
+          opacity: "random(0.2, 1)",
+          rotation: "random(-35, 35)",
+          duration: "random(0.8, 1.8)",
+          repeat: -1,
+          yoyo: true,
+          repeatRefresh: true,
+          ease: "sine.inOut",
+          stagger: { each: 0.12 },
+        });
+
+        gsap.utils.toArray<HTMLElement>(".host-shoot").forEach((el, index) => {
+          gsap
+            .timeline({ repeat: -1, repeatDelay: 8 + index * 4, delay: 2 + index * 3 })
+            .set(el, { opacity: 0, x: 0 })
+            .to(el, { x: 420, duration: 1, ease: "power1.in" }, 0)
+            .to(el, { opacity: 1, duration: 0.2 }, 0)
+            .to(el, { opacity: 0, duration: 0.3 }, 0.7);
+        });
+
+        gsap.fromTo(
+          ".host-ufo-fly",
+          { x: "-25vw" },
+          { x: "125vw", duration: 16, repeat: -1, repeatDelay: 4, ease: "none" }
+        );
+        gsap.to(".host-ufo-wobble", {
+          y: 18,
+          rotation: 6,
+          duration: 1.2,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        });
+        gsap.to(".host-ufo-beam", {
+          opacity: 0.08,
+          duration: 0.7,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        });
+        gsap.to(".host-ufo-light", {
+          opacity: 0.15,
+          duration: 0.35,
+          repeat: -1,
+          yoyo: true,
+          stagger: { each: 0.18 },
+        });
+        gsap.to(".host-marquee-track", {
+          xPercent: -50,
+          duration: 36,
+          ease: "none",
+          repeat: -1,
+        });
+        gsap.to(".host-orb", {
+          x: "random(-18, 18)",
+          y: "random(-16, 16)",
+          duration: "random(5, 9)",
+          repeat: -1,
+          yoyo: true,
+          repeatRefresh: true,
+          ease: "sine.inOut",
+          stagger: { each: 0.6 },
+        });
+
+        if (desktop) {
+          gsap.utils.toArray<HTMLElement>(".host-magnetic").forEach((el) => {
+            const xTo = gsap.quickTo(el, "x", { duration: 0.4, ease: "power3" });
+            const yTo = gsap.quickTo(el, "y", { duration: 0.4, ease: "power3" });
+            const onMove = (event: PointerEvent) => {
+              const rect = el.getBoundingClientRect();
+              xTo((event.clientX - (rect.left + rect.width / 2)) * 0.25);
+              yTo((event.clientY - (rect.top + rect.height / 2)) * 0.25);
+            };
+            const onLeave = () => {
+              xTo(0);
+              yTo(0);
+            };
+
+            el.addEventListener("pointermove", onMove);
+            el.addEventListener("pointerleave", onLeave);
+            cleanups.push(() => {
+              el.removeEventListener("pointermove", onMove);
+              el.removeEventListener("pointerleave", onLeave);
+            });
+          });
+        }
+
+        const page = pageRef.current;
+        const onPress = (event: PointerEvent) => {
+          const target = (event.target as HTMLElement).closest<HTMLElement>(
+            "button, a"
+          );
+          if (!target || target.hasAttribute("disabled")) return;
+
+          target.classList.add("host-pressed");
+          gsap.to(target, {
+            scale: 0.96,
+            duration: 0.12,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        };
+        const releasePress = () => {
+          if (!page) return;
+          page.querySelectorAll<HTMLElement>(".host-pressed").forEach((target) => {
+            target.classList.remove("host-pressed");
+            gsap.to(target, {
+              scale: 1,
+              duration: 0.5,
+              ease: "elastic.out(1, 0.45)",
+              overwrite: "auto",
+            });
+          });
+        };
+
+        page?.addEventListener("pointerdown", onPress);
+        window.addEventListener("pointerup", releasePress);
+        window.addEventListener("pointercancel", releasePress);
+        cleanups.push(() => {
+          page?.removeEventListener("pointerdown", onPress);
+          window.removeEventListener("pointerup", releasePress);
+          window.removeEventListener("pointercancel", releasePress);
+        });
+
+        return () => cleanups.forEach((cleanup) => cleanup());
+      },
+      pageRef.current ?? undefined
+    );
+
+    return () => mm.revert();
+  }, []);
+
+  useEffect(() => {
     if (!pageRef.current) return;
+    const panel = pageRef.current.querySelector(".host-panel");
+    if (!panel) return;
 
-    const context = gsap.context(() => {
-      const reduceMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
+    const mm = gsap.matchMedia();
+    mm.add(
+      "(prefers-reduced-motion: no-preference)",
+      () => {
+        const timeline = gsap.timeline({ defaults: { ease: "power3.out" } });
+        timeline.fromTo(
+          panel,
+          { y: 38, rotation: -1.5, autoAlpha: 0 },
+          { y: 0, rotation: 0, autoAlpha: 1, duration: 0.8, ease: "back.out(1.2)" }
+        );
 
-      if (reduceMotion) return;
-
-      gsap.fromTo(
-        ".host-panel",
-        { opacity: 0, y: 24 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.65,
-          ease: "power3.out",
+        if (step === "details") {
+          const cells = panel.querySelectorAll(".host-cell");
+          timeline.fromTo(
+            cells,
+            { y: 14, scale: 0.84, autoAlpha: 0 },
+            {
+              y: 0,
+              scale: 1,
+              autoAlpha: 1,
+              duration: 0.4,
+              stagger: 0.045,
+              ease: "back.out(1.5)",
+            },
+            "-=0.35"
+          );
+          timeline.fromTo(
+            ".host-bingo-card",
+            { y: 55, rotation: 5, autoAlpha: 0 },
+            { y: 0, rotation: -1.5, autoAlpha: 1, duration: 0.85, ease: "back.out(1.25)" },
+            "-=0.65"
+          );
+        } else if (step === "questions" || step === "review") {
+          const cards = panel.querySelectorAll(
+            step === "questions" ? ".host-question-card" : ".host-review-item"
+          );
+          cards.forEach((card, index) => {
+            gsap.fromTo(
+              card,
+              { x: 24, y: 10, autoAlpha: 0 },
+              {
+                x: 0,
+                y: 0,
+                autoAlpha: 1,
+                duration: 0.65,
+                delay: (index % 3) * 0.06,
+                ease: "power3.out",
+                scrollTrigger: {
+                  trigger: card,
+                  start: "top 92%",
+                  once: true,
+                },
+              }
+            );
+          });
+        } else if (step === "created") {
+          timeline.fromTo(
+            ".host-success-icon",
+            { scale: 0.35, rotation: -24, autoAlpha: 0 },
+            { scale: 1, rotation: 0, autoAlpha: 1, duration: 0.85, ease: "back.out(1.8)" },
+            "-=0.25"
+          );
         }
-      );
 
-      gsap.fromTo(
-        ".host-cell",
-        { opacity: 0, scale: 0.88 },
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.4,
-          stagger: 0.025,
-          delay: 0.15,
-          ease: "back.out(1.5)",
-        }
-      );
-    }, pageRef);
+        ScrollTrigger.refresh();
+      },
+      pageRef.current
+    );
 
-    return () => context.revert();
-  }, [step, boardSize]);
+    return () => mm.revert();
+  }, [step]);
+
+  useEffect(() => {
+    if (!showStarterQuestions || !pageRef.current) return;
+    const popover = pageRef.current.querySelector(".host-starter-popover");
+    if (!popover) return;
+
+    const mm = gsap.matchMedia();
+    mm.add(
+      "(prefers-reduced-motion: no-preference)",
+      () =>
+        gsap.fromTo(
+          popover,
+          { y: -8, scale: 0.96, autoAlpha: 0 },
+          { y: 0, scale: 1, autoAlpha: 1, duration: 0.3, ease: "back.out(1.5)" }
+        ),
+      pageRef.current
+    );
+
+    return () => mm.revert();
+  }, [showStarterQuestions]);
+
+  useEffect(() => {
+    const boardSizeChanged = previousBoardSize.current !== boardSize;
+    previousBoardSize.current = boardSize;
+
+    if (!boardSizeChanged || step !== "details") return;
+
+    const cells = pageRef.current?.querySelectorAll(".host-cell");
+    if (!cells?.length) return;
+
+    const mm = gsap.matchMedia();
+    mm.add(
+      "(prefers-reduced-motion: no-preference)",
+      () =>
+        gsap.fromTo(
+          cells,
+          { autoAlpha: 0.55, scale: 0.82, rotation: -4 },
+          {
+            autoAlpha: 1,
+            scale: 1,
+            rotation: 0,
+            duration: 0.42,
+            stagger: 0.035,
+            ease: "back.out(1.5)",
+            overwrite: "auto",
+          }
+        ),
+      pageRef.current ?? undefined
+    );
+
+    return () => mm.revert();
+  }, [boardSize, step]);
+
+  useEffect(() => {
+    const refresh = () => ScrollTrigger.refresh();
+    if (document.readyState === "complete") {
+      refresh();
+    } else {
+      window.addEventListener("load", refresh, { once: true });
+    }
+    return () => window.removeEventListener("load", refresh);
+  }, []);
 
   const changeBoardSize = (size: number) => {
     setBoardSize(size);
   };
 
   const updateQuestion = (index: number, value: string) => {
+    const wasComplete = Boolean(questions[index]?.trim());
+    const isComplete = Boolean(value.trim());
     setQuestions((current) =>
       current.map((question, questionIndex) =>
         questionIndex === index ? value : question
       )
     );
+
+    if (wasComplete || !isComplete) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    window.requestAnimationFrame(() => {
+      const card = pageRef.current?.querySelector(
+        `[data-question-index="${index}"]`
+      );
+      const check = card?.querySelector(".host-question-check");
+      if (!card) return;
+
+      gsap.fromTo(
+        card,
+        { scale: 1.035 },
+        { scale: 1, duration: 0.55, ease: "elastic.out(1, 0.4)" }
+      );
+      gsap.fromTo(
+        ".host-question-count",
+        { scale: 1.35 },
+        { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" }
+      );
+      if (check) {
+        gsap.fromTo(
+          check,
+          { scale: 0, rotation: -35, autoAlpha: 0 },
+          { scale: 1, rotation: 0, autoAlpha: 1, duration: 0.45, ease: "back.out(1.7)" }
+        );
+      }
+    });
   };
 
   const fillStarterQuestions = () => {
     setQuestions(starterQuestions);
     setShowStarterQuestions(false);
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    window.requestAnimationFrame(() => {
+      const cards = pageRef.current?.querySelectorAll(".host-question-card");
+      if (!cards?.length) return;
+
+      gsap.fromTo(
+        cards,
+        { y: 12, scale: 0.94 },
+        {
+          y: 0,
+          scale: 1,
+          duration: 0.45,
+          stagger: 0.035,
+          ease: "back.out(1.5)",
+          overwrite: "auto",
+        }
+      );
+      gsap.fromTo(
+        ".host-question-count",
+        { scale: 1.4 },
+        { scale: 1, duration: 0.65, ease: "elastic.out(1, 0.4)" }
+      );
+    });
   };
 
   const continueToQuestions = () => {
@@ -196,6 +567,7 @@ export default function HostPage() {
         throw new Error(result.error || "Unable to create your game.");
       }
 
+      hostConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.3);
       setCreatedGame(result.game);
       setStep("created");
     } catch (error) {
@@ -224,34 +596,91 @@ export default function HostPage() {
   return (
     <main
       ref={pageRef}
-      className="relative min-h-screen overflow-hidden bg-[#1B0E38] text-[#FBF4E6]"
+      className="host-page relative min-h-screen overflow-x-clip bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]"
     >
-      <div className="pointer-events-none absolute -left-40 top-20 h-80 w-80 rounded-full bg-[#8F6BFF]/10 blur-[100px]" />
-      <div className="pointer-events-none absolute -right-40 top-[35%] h-96 w-96 rounded-full bg-[#FF5A7E]/10 blur-[110px]" />
-      <div className="pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-[#F3D9A0]/5 blur-[100px]" />
-
-      <header className="relative z-20 border-b border-white/10">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3D9A0] text-[#1B0E38]">
-              <PartyPopper size={21} />
-            </span>
-            <span className="font-[var(--font-display)] text-xl font-extrabold tracking-tight sm:text-2xl">
-              champagne<span className="text-[#FF5A7E]">rave</span>
-              <span className="text-[#F3D9A0]">bingo.</span>
-            </span>
-          </Link>
-
-          <Link
-            href="/"
-            className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-white/70 transition hover:border-[#F3D9A0]/50 hover:text-[#F3D9A0]"
-          >
-            <ArrowLeft size={16} />
-            <span className="hidden sm:inline">Back home</span>
-            <span className="sm:hidden">Home</span>
-          </Link>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[760px] overflow-hidden motion-reduce:hidden"
+      >
+        {hostStars.map((star, index) => (
+          <Star
+            key={index}
+            size={star.size}
+            fill="#F3D9A0"
+            strokeWidth={0}
+            className="host-twinkle absolute"
+            style={{ top: star.top, left: star.left }}
+          />
+        ))}
+        <div className="absolute left-[12%] top-[15%] rotate-[24deg]">
+          <div className="host-shoot h-[2px] w-24 rounded-full bg-gradient-to-r from-transparent to-[#FBF4E6]" />
         </div>
-      </header>
+        <div className="absolute left-[61%] top-[6%] rotate-[24deg]">
+          <div className="host-shoot h-[2px] w-24 rounded-full bg-gradient-to-r from-transparent to-[#FBF4E6]" />
+        </div>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-24 z-[1] motion-reduce:hidden sm:top-28 lg:top-32"
+      >
+        <div className="host-ufo-fly">
+          <div className="host-ufo-wobble">
+            <svg viewBox="0 0 120 92" className="w-16 sm:w-24 lg:w-28" xmlns="http://www.w3.org/2000/svg">
+              <polygon className="host-ufo-beam" points="46,50 74,50 104,90 16,90" fill="#F3D9A0" opacity="0.3" />
+              <ellipse cx="60" cy="28" rx="21" ry="19" fill="#FBF4E6" opacity="0.9" />
+              <circle cx="60" cy="27" r="9" fill="#A8D9BC" />
+              <circle cx="56.5" cy="25.5" r="2" fill="#1B0E38" />
+              <circle cx="63.5" cy="25.5" r="2" fill="#1B0E38" />
+              <ellipse cx="60" cy="42" rx="50" ry="13" fill="#8F6BFF" />
+              <circle className="host-ufo-light" cx="26" cy="43" r="3.5" fill="#FF5A7E" />
+              <circle className="host-ufo-light" cx="44" cy="47" r="3.5" fill="#F3D9A0" />
+              <circle className="host-ufo-light" cx="60" cy="48" r="3.5" fill="#FBF4E6" />
+              <circle className="host-ufo-light" cx="76" cy="47" r="3.5" fill="#F3D9A0" />
+              <circle className="host-ufo-light" cx="94" cy="43" r="3.5" fill="#FF5A7E" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div className="host-orb pointer-events-none absolute -left-40 top-20 h-80 w-80 rounded-full bg-[#8F6BFF]/10 blur-[100px]" />
+      <div className="host-orb host-orb-late pointer-events-none absolute -right-40 top-[35%] h-96 w-96 rounded-full bg-[#FF5A7E]/10 blur-[110px]" />
+      <div className="host-orb host-orb-slow pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-[#F3D9A0]/5 blur-[100px]" />
+
+      <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12 2xl:max-w-[90rem]">
+        <Link
+          href="/"
+          className="text-lg font-extrabold tracking-tight min-[400px]:text-xl sm:text-2xl"
+        >
+          champagneravebingo<span className="text-[#FF5A7E]">.</span>
+        </Link>
+        <Link
+          href="/"
+          className="flex items-center gap-2 rounded-full bg-[#F3D9A0] px-5 py-3 text-sm font-bold text-[#1B0E38] transition-colors hover:bg-[#FF5A7E] sm:px-6"
+        >
+          <ArrowLeft size={16} />
+          Back home
+        </Link>
+      </nav>
+
+      <div
+        aria-hidden="true"
+        className="relative z-10 overflow-hidden border-y border-[#FBF4E6]/10 bg-[#F3D9A0] py-3 text-[#1B0E38] sm:py-4"
+      >
+        <div className="host-marquee-track flex w-max items-center whitespace-nowrap">
+          {[...hostMarquee, ...hostMarquee, ...hostMarquee, ...hostMarquee].map(
+            (label, index) => (
+              <span
+                key={index}
+                className="flex items-center gap-6 pr-6 text-lg font-extrabold tracking-tight sm:gap-8 sm:pr-8 sm:text-2xl"
+              >
+                {label}
+                <Star size={16} fill="#FF5A7E" strokeWidth={0} />
+              </span>
+            )
+          )}
+        </div>
+      </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14 lg:px-12 lg:pt-16">
         <div className="mx-auto max-w-4xl">
@@ -271,6 +700,7 @@ export default function HostPage() {
                   <div key={item.id} className="flex items-center gap-2 sm:gap-5">
                     <div className="flex items-center gap-2">
                       <span
+                        aria-current={active ? "step" : undefined}
                         className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition sm:h-10 sm:w-10 ${
                           active
                             ? "border-[#F3D9A0] bg-[#F3D9A0] text-[#1B0E38]"
@@ -305,20 +735,20 @@ export default function HostPage() {
 
           {step === "details" && (
             <section className="host-panel">
-              <div className="mb-9 text-center">
+              <div className="mb-9 text-center lg:text-left">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#F3D9A0]/20 bg-[#F3D9A0]/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-[#F3D9A0]">
                   <Sparkles size={14} />
-                  You're the host
+                  You&apos;re the host
                 </div>
 
                 <h1 className="font-[var(--font-display)] text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                  Let's set the
+                  Let&apos;s set the
                   <span className="block text-[#FF5A7E]">
                     party in motion.
                   </span>
                 </h1>
 
-                <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55 sm:text-base">
+                <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55 sm:text-base lg:mx-0">
                   Give your game a name, choose your board size and get your
                   questions ready for a year worth remembering.
                 </p>
@@ -344,7 +774,7 @@ export default function HostPage() {
                     htmlFor="game-title"
                     className="mb-2 block text-sm font-bold text-white/80"
                   >
-                    What's your game called?
+                    What&apos;s your game called?
                   </label>
 
                   <input
@@ -427,7 +857,7 @@ export default function HostPage() {
                     type="button"
                     onClick={continueToQuestions}
                     disabled={!gameTitle.trim()}
-                    className="flex w-full items-center justify-center gap-3 rounded-full bg-[#F3D9A0] px-6 py-4 font-bold text-[#1B0E38] transition duration-300 hover:-translate-y-1 hover:bg-[#FFE8B5] hover:shadow-lg hover:shadow-[#F3D9A0]/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                    className="host-magnetic flex w-full items-center justify-center gap-3 rounded-full bg-[#F3D9A0] px-6 py-4 font-bold text-[#1B0E38] transition duration-300 hover:-translate-y-1 hover:bg-[#FFE8B5] hover:shadow-lg hover:shadow-[#F3D9A0]/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                   >
                     Continue to questions
                     <ArrowRight size={18} />
@@ -439,7 +869,11 @@ export default function HostPage() {
                     {totalSquares} SQUARES!
                   </div>
 
-                  <div className="rounded-[2rem] border border-[#F3D9A0]/25 bg-[#F3D9A0] p-4 shadow-2xl shadow-black/30 sm:p-5">
+                  <div
+                    aria-hidden="true"
+                    className="absolute -top-3 left-1/2 z-10 h-6 w-16 -translate-x-1/2 -rotate-3 bg-[#F3D9A0]/80 shadow-sm sm:h-7 sm:w-20"
+                  />
+                  <div className="host-bingo-card relative rounded-[2rem] border border-[#F3D9A0]/25 bg-[#F3D9A0] p-4 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] sm:p-5">
                     <div className="mb-4 flex items-center justify-between">
                       <span className="font-[var(--font-display)] text-lg font-extrabold text-[#1B0E38]">
                         YOUR BINGO CARD
@@ -466,7 +900,7 @@ export default function HostPage() {
                         {boardSize} × {boardSize} GRID
                       </span>
                       <span className="text-xs font-black text-[#FF5A7E]">
-                        LET'S PLAY!
+                        LET&apos;S PLAY!
                       </span>
                     </div>
                   </div>
@@ -504,7 +938,7 @@ export default function HostPage() {
                   <p className="text-xs font-bold uppercase tracking-widest text-white/40">
                     Questions added
                   </p>
-                  <p className="mt-1 font-[var(--font-display)] text-3xl font-extrabold text-[#F3D9A0]">
+                  <p className="host-question-count mt-1 font-[var(--font-display)] text-3xl font-extrabold text-[#F3D9A0]">
                     {completedQuestions}
                     <span className="text-lg text-white/35">
                       /{totalSquares}
@@ -522,7 +956,14 @@ export default function HostPage() {
                     {Math.round(progress)}%
                   </span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-2 overflow-hidden rounded-full bg-white/10"
+                    role="progressbar"
+                    aria-label="Bingo statements completed"
+                    aria-valuemin={0}
+                    aria-valuemax={totalSquares}
+                    aria-valuenow={completedQuestions}
+                  >
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#FF5A7E] to-[#F3D9A0] transition-all duration-300"
                     style={{ width: `${progress}%` }}
@@ -548,7 +989,7 @@ export default function HostPage() {
                   </button>
 
                   {showStarterQuestions && (
-                    <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-white/10 bg-[#2B1752] p-4 shadow-2xl">
+                    <div className="host-starter-popover absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-white/10 bg-[#2B1752] p-4 shadow-2xl">
                       <p className="text-sm font-bold text-white">
                         Need inspiration?
                       </p>
@@ -572,7 +1013,8 @@ export default function HostPage() {
                 {activeQuestions.map((question, index) => (
                   <div
                     key={index}
-                    className={`host-cell group rounded-2xl border p-4 transition duration-200 ${
+                    data-question-index={index}
+                    className={`host-cell host-question-card group rounded-2xl border p-4 transition duration-200 ${
                       question.trim()
                         ? "border-[#F3D9A0]/30 bg-[#F3D9A0]/[0.07]"
                         : "border-white/10 bg-[#24124A]/60 hover:border-white/25"
@@ -583,7 +1025,7 @@ export default function HostPage() {
                         {String(index + 1).padStart(2, "0")}
                       </span>
                       {question.trim() && (
-                        <CheckCircle2 size={17} className="text-[#F3D9A0]" />
+                        <CheckCircle2 size={17} className="host-question-check text-[#F3D9A0]" />
                       )}
                     </div>
 
@@ -630,7 +1072,7 @@ export default function HostPage() {
                   type="button"
                   onClick={continueToReview}
                   disabled={completedQuestions !== totalSquares}
-                  className="flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-7 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                  className="host-magnetic flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-7 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                 >
                   Review your game
                   <ArrowRight size={17} />
@@ -660,7 +1102,7 @@ export default function HostPage() {
                 </h1>
 
                 <p className="mt-3 text-sm text-white/50">
-                  Here's what you've prepared for your players.
+                  Here&apos;s what you&apos;ve prepared for your players.
                 </p>
               </div>
 
@@ -719,7 +1161,7 @@ export default function HostPage() {
                     {activeQuestions.map((question, index) => (
                       <div
                         key={index}
-                        className="flex items-start gap-3 rounded-xl bg-white/[0.04] px-4 py-3"
+                        className="host-review-item flex items-start gap-3 rounded-xl bg-white/[0.04] px-4 py-3"
                       >
                         <span className="mt-0.5 text-xs font-black text-[#FF5A7E]">
                           {String(index + 1).padStart(2, "0")}
@@ -747,7 +1189,7 @@ export default function HostPage() {
                       </p>
                       <p className="mt-2 text-xs leading-6 text-white/55">
                         Your game and questions will be saved to Supabase.
-                        We'll generate a unique room code and a private host
+                        We&apos;ll generate a unique room code and a private host
                         access credential.
                       </p>
                     </div>
@@ -769,7 +1211,7 @@ export default function HostPage() {
                     type="button"
                     onClick={createGame}
                     disabled={isCreating}
-                    className="flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-7 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                    className="host-magnetic flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-7 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                   >
                     {isCreating ? (
                       <>
@@ -791,7 +1233,7 @@ export default function HostPage() {
           {step === "created" && createdGame && (
             <section className="host-panel mx-auto max-w-2xl">
               <div className="mb-9 text-center">
-                <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#F3D9A0]/15 text-[#F3D9A0]">
+                <div className="host-success-icon mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#F3D9A0]/15 text-[#F3D9A0]">
                   <CheckCircle2 size={42} />
                 </div>
 
@@ -801,7 +1243,7 @@ export default function HostPage() {
                 </div>
 
                 <h1 className="font-[var(--font-display)] text-4xl font-extrabold tracking-tight sm:text-5xl">
-                  It's party time,
+                  It&apos;s party time,
                   <span className="block text-[#FF5A7E]">host!</span>
                 </h1>
 
@@ -871,10 +1313,10 @@ export default function HostPage() {
 
                 <div className="mt-7 rounded-2xl border border-[#FF5A7E]/20 bg-[#FF5A7E]/[0.07] p-4">
                   <p className="text-sm font-bold text-[#FF8CA3]">
-                    What's next?
+                    What&apos;s next?
                   </p>
                   <p className="mt-2 text-xs leading-6 text-white/55">
-                    Your room has been created successfully. We're building
+                    Your room has been created successfully. We&apos;re building
                     the player joining page and private host dashboard next.
                     Until those pages are ready, the invitation link is
                     generated but players cannot join through it yet.
