@@ -9,7 +9,6 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
-  ChevronRight,
   CircleHelp,
   ClipboardList,
   Crown,
@@ -17,8 +16,6 @@ import {
   Sparkles,
   WandSparkles,
 } from "lucide-react";
-
-const TOTAL_SQUARES = 25;
 
 const starterQuestions = [
   "Went on a spontaneous trip",
@@ -48,26 +45,32 @@ const starterQuestions = [
   "Made a memory worth keeping",
 ];
 
-const initialQuestions = Array.from(
-  { length: TOTAL_SQUARES },
-  () => ""
-);
+const boardSizes = [
+  { size: 3, total: 9, label: "Quick & easy", description: "A short and lively round." },
+  { size: 4, total: 16, label: "The sweet spot", description: "A little more to discover." },
+  { size: 5, total: 25, label: "Full experience", description: "The ultimate bingo challenge." },
+];
 
 type Step = "details" | "questions" | "review";
 
 export default function HostPage() {
   const [step, setStep] = useState<Step>("details");
   const [gameTitle, setGameTitle] = useState("");
-  const [questions, setQuestions] = useState(initialQuestions);
+  const [boardSize, setBoardSize] = useState(5);
+  const [questions, setQuestions] = useState<string[]>(
+    Array(25).fill("")
+  );
   const [showStarterQuestions, setShowStarterQuestions] = useState(false);
   const [copied, setCopied] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
 
-  const completedQuestions = questions.filter(
-    (question) => question.trim().length > 0
-  ).length;
+  const totalSquares = boardSize * boardSize;
 
-  const progress = (completedQuestions / TOTAL_SQUARES) * 100;
+  const completedQuestions = questions
+    .slice(0, totalSquares)
+    .filter((question) => question.trim().length > 0).length;
+
+  const progress = (completedQuestions / totalSquares) * 100;
 
   useEffect(() => {
     if (!pageRef.current) return;
@@ -105,7 +108,14 @@ export default function HostPage() {
     }, pageRef);
 
     return () => context.revert();
-  }, [step]);
+  }, [step, boardSize]);
+
+  const changeBoardSize = (size: number) => {
+    setBoardSize(size);
+    setQuestions((current) =>
+      Array.from({ length: size * size }, (_, index) => current[index] ?? "")
+    );
+  };
 
   const updateQuestion = (index: number, value: string) => {
     setQuestions((current) =>
@@ -116,7 +126,12 @@ export default function HostPage() {
   };
 
   const fillStarterQuestions = () => {
-    setQuestions(starterQuestions);
+    setQuestions(
+      Array.from(
+        { length: totalSquares },
+        (_, index) => starterQuestions[index]
+      )
+    );
     setShowStarterQuestions(false);
   };
 
@@ -126,12 +141,13 @@ export default function HostPage() {
   };
 
   const continueToReview = () => {
-    if (completedQuestions !== TOTAL_SQUARES) return;
+    if (completedQuestions !== totalSquares) return;
     setStep("review");
   };
 
   const copyQuestions = async () => {
     const text = questions
+      .slice(0, totalSquares)
       .map((question, index) => `${index + 1}. ${question}`)
       .join("\n");
 
@@ -240,8 +256,8 @@ export default function HostPage() {
                 </h1>
 
                 <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55 sm:text-base">
-                  Give your game a name, get your questions ready, and bring
-                  everyone together for a year worth remembering.
+                  Give your game a name, choose your board size and get your
+                  questions ready for a year worth remembering.
                 </p>
               </div>
 
@@ -274,9 +290,6 @@ export default function HostPage() {
                     maxLength={50}
                     value={gameTitle}
                     onChange={(event) => setGameTitle(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") continueToQuestions();
-                    }}
                     placeholder="e.g. The Great 2026 Rave"
                     className="w-full rounded-2xl border border-white/10 bg-[#1B0E38] px-5 py-4 text-base text-white outline-none transition placeholder:text-white/25 focus:border-[#F3D9A0]/70 focus:ring-4 focus:ring-[#F3D9A0]/10"
                   />
@@ -288,17 +301,61 @@ export default function HostPage() {
 
                   <div className="my-7 h-px bg-white/10" />
 
-                  <div className="flex items-start gap-3 rounded-2xl bg-[#F3D9A0]/10 p-4">
-                    <div className="mt-0.5 text-[#F3D9A0]">
-                      <CircleHelp size={19} />
-                    </div>
+                  <div className="mb-4">
+                    <h3 className="text-sm font-bold text-white/80">
+                      Choose your board size
+                    </h3>
+                    <p className="mt-1 text-xs text-white/40">
+                      How big of a challenge are we talking?
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {boardSizes.map((option) => (
+                      <button
+                        key={option.size}
+                        type="button"
+                        onClick={() => changeBoardSize(option.size)}
+                        className={`rounded-2xl border p-3 text-center transition duration-200 hover:-translate-y-1 ${
+                          boardSize === option.size
+                            ? "border-[#F3D9A0] bg-[#F3D9A0]/15 shadow-lg shadow-[#F3D9A0]/5"
+                            : "border-white/10 bg-[#1B0E38]/60 hover:border-white/30"
+                        }`}
+                      >
+                        <span
+                          className={`block font-[var(--font-display)] text-xl font-extrabold ${
+                            boardSize === option.size
+                              ? "text-[#F3D9A0]"
+                              : "text-white/70"
+                          }`}
+                        >
+                          {option.size} × {option.size}
+                        </span>
+                        <span className="mt-1 block text-[10px] font-bold text-white/40 sm:text-xs">
+                          {option.total} squares
+                        </span>
+                        <span
+                          className={`mt-2 block text-[9px] leading-4 sm:text-[10px] ${
+                            boardSize === option.size
+                              ? "text-[#F3D9A0]/80"
+                              : "text-white/30"
+                          }`}
+                        >
+                          {option.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="my-6 flex items-start gap-3 rounded-2xl bg-[#F3D9A0]/10 p-4">
+                    <CircleHelp size={19} className="mt-0.5 shrink-0 text-[#F3D9A0]" />
                     <div>
                       <p className="text-sm font-bold text-[#F3D9A0]">
-                        Your bingo board
+                        Your {boardSize} × {boardSize} bingo board
                       </p>
                       <p className="mt-1 text-xs leading-6 text-white/55">
-                        Every player gets a 5 × 5 board with 25 statements.
-                        You'll write the statements in the next step.
+                        Your players will get {totalSquares} equal-sized
+                        squares, each with its own statement.
                       </p>
                     </div>
                   </div>
@@ -307,7 +364,7 @@ export default function HostPage() {
                     type="button"
                     onClick={continueToQuestions}
                     disabled={!gameTitle.trim()}
-                    className="mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-[#F3D9A0] px-6 py-4 font-bold text-[#1B0E38] transition duration-300 hover:-translate-y-1 hover:bg-[#FFE8B5] hover:shadow-lg hover:shadow-[#F3D9A0]/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                    className="flex w-full items-center justify-center gap-3 rounded-full bg-[#F3D9A0] px-6 py-4 font-bold text-[#1B0E38] transition duration-300 hover:-translate-y-1 hover:bg-[#FFE8B5] hover:shadow-lg hover:shadow-[#F3D9A0]/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                   >
                     Continue to questions
                     <ArrowRight size={18} />
@@ -316,7 +373,7 @@ export default function HostPage() {
 
                 <div className="relative mx-auto w-full max-w-sm">
                   <div className="absolute -right-3 -top-5 z-10 rotate-12 rounded-full bg-[#FF5A7E] px-4 py-2 text-xs font-black text-white shadow-xl">
-                    25 SQUARES!
+                    {totalSquares} SQUARES!
                   </div>
 
                   <div className="rounded-[2rem] border border-[#F3D9A0]/25 bg-[#F3D9A0] p-4 shadow-2xl shadow-black/30 sm:p-5">
@@ -327,28 +384,33 @@ export default function HostPage() {
                       <Sparkles size={20} className="text-[#FF5A7E]" />
                     </div>
 
-                    <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
-                      {Array.from({ length: TOTAL_SQUARES }).map((_, i) => (
+                    <div
+                      className="grid gap-1.5 sm:gap-2"
+                      style={{
+                        gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))`,
+                      }}
+                    >
+                      {Array.from({ length: totalSquares }).map((_, index) => (
                         <div
-                          key={i}
-                          className="host-cell aspect-square rounded-lg border border-[#1B0E38]/10 bg-[#FBF4E6] shadow-sm"
+                          key={`${boardSize}-${index}`}
+                          className="host-cell aspect-square min-w-0 rounded-lg border border-[#1B0E38]/10 bg-[#FBF4E6] shadow-sm"
                         />
                       ))}
                     </div>
 
                     <div className="mt-4 flex items-center justify-between">
                       <span className="text-xs font-bold text-[#1B0E38]/50">
-                        5 × 5 GRID
+                        {boardSize} × {boardSize} GRID
                       </span>
                       <span className="text-xs font-black text-[#FF5A7E]">
-                        LET THE GAMES BEGIN!
+                        LET'S PLAY!
                       </span>
                     </div>
                   </div>
 
                   <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-white/40">
                     <Sparkles size={14} className="text-[#F3D9A0]" />
-                    25 equal-sized squares. Endless memories.
+                    Perfectly square. Perfectly chaotic.
                   </div>
                 </div>
               </div>
@@ -366,9 +428,7 @@ export default function HostPage() {
 
                   <h1 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight sm:text-5xl">
                     What went down
-                    <span className="block text-[#FF5A7E]">
-                      this year?
-                    </span>
+                    <span className="block text-[#FF5A7E]">this year?</span>
                   </h1>
 
                   <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">
@@ -384,7 +444,7 @@ export default function HostPage() {
                   <p className="mt-1 font-[var(--font-display)] text-3xl font-extrabold text-[#F3D9A0]">
                     {completedQuestions}
                     <span className="text-lg text-white/35">
-                      /{TOTAL_SQUARES}
+                      /{totalSquares}
                     </span>
                   </p>
                 </div>
@@ -409,7 +469,7 @@ export default function HostPage() {
 
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-bold text-white/80">
-                  Your 25 bingo statements
+                  Your {totalSquares} bingo statements
                 </p>
 
                 <div className="relative">
@@ -422,12 +482,6 @@ export default function HostPage() {
                   >
                     <WandSparkles size={15} />
                     Starter ideas
-                    <ChevronRight
-                      size={14}
-                      className={`transition-transform ${
-                        showStarterQuestions ? "rotate-90" : ""
-                      }`}
-                    />
                   </button>
 
                   {showStarterQuestions && (
@@ -436,8 +490,8 @@ export default function HostPage() {
                         Need inspiration?
                       </p>
                       <p className="mt-2 text-xs leading-5 text-white/50">
-                        Fill all 25 squares with our sample party statements.
-                        You can edit every one afterward.
+                        Fill your board with sample party statements. You can
+                        edit every one afterward.
                       </p>
                       <button
                         type="button"
@@ -451,7 +505,9 @@ export default function HostPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+              >
                 {questions.map((question, index) => (
                   <div
                     key={index}
@@ -466,10 +522,7 @@ export default function HostPage() {
                         {String(index + 1).padStart(2, "0")}
                       </span>
                       {question.trim() && (
-                        <CheckCircle2
-                          size={17}
-                          className="text-[#F3D9A0]"
-                        />
+                        <CheckCircle2 size={17} className="text-[#F3D9A0]" />
                       )}
                     </div>
 
@@ -493,7 +546,9 @@ export default function HostPage() {
                     />
 
                     <div className="mt-2 flex justify-between text-[10px] text-white/25">
-                      <span>{question.trim() ? "Added" : "Waiting for you"}</span>
+                      <span>
+                        {question.trim() ? "Added" : "Waiting for you"}
+                      </span>
                       <span>{question.length}/100</span>
                     </div>
                   </div>
@@ -513,7 +568,7 @@ export default function HostPage() {
                 <button
                   type="button"
                   onClick={continueToReview}
-                  disabled={completedQuestions !== TOTAL_SQUARES}
+                  disabled={completedQuestions !== totalSquares}
                   className="flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-7 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                 >
                   Review your game
@@ -521,9 +576,9 @@ export default function HostPage() {
                 </button>
               </div>
 
-              {completedQuestions !== TOTAL_SQUARES && (
+              {completedQuestions !== totalSquares && (
                 <p className="mt-4 text-center text-xs text-white/35">
-                  Add {TOTAL_SQUARES - completedQuestions} more statements to
+                  Add {totalSquares - completedQuestions} more statements to
                   continue.
                 </p>
               )}
@@ -558,7 +613,7 @@ export default function HostPage() {
                       {gameTitle}
                     </h2>
                     <p className="mt-2 text-sm text-white/45">
-                      5 × 5 bingo board · 25 statements
+                      {boardSize} × {boardSize} bingo board · {totalSquares} statements
                     </p>
                   </div>
 
@@ -567,10 +622,10 @@ export default function HostPage() {
                   </div>
                 </div>
 
-                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="mt-6 grid grid-cols-3 gap-3">
                   {[
-                    { label: "Board size", value: "5 × 5" },
-                    { label: "Statements", value: "25" },
+                    { label: "Board size", value: `${boardSize} × ${boardSize}` },
+                    { label: "Statements", value: String(totalSquares) },
                     { label: "Status", value: "Ready" },
                   ].map((item) => (
                     <div
@@ -578,7 +633,7 @@ export default function HostPage() {
                       className="rounded-2xl bg-white/[0.04] p-4"
                     >
                       <p className="text-xs text-white/40">{item.label}</p>
-                      <p className="mt-2 text-xl font-extrabold text-white">
+                      <p className="mt-2 text-lg font-extrabold text-white sm:text-xl">
                         {item.value}
                       </p>
                     </div>
@@ -618,18 +673,15 @@ export default function HostPage() {
 
                 <div className="mt-8 rounded-2xl border border-[#F3D9A0]/20 bg-[#F3D9A0]/[0.07] p-5">
                   <div className="flex items-start gap-3">
-                    <Sparkles
-                      size={20}
-                      className="mt-0.5 shrink-0 text-[#F3D9A0]"
-                    />
+                    <Sparkles size={20} className="mt-0.5 shrink-0 text-[#F3D9A0]" />
                     <div>
                       <p className="font-bold text-[#F3D9A0]">
-                        Your next step: Create your game room
+                        Ready to create your game room?
                       </p>
                       <p className="mt-2 text-xs leading-6 text-white/55">
-                        Next, we'll connect your setup to Supabase, save your
-                        game, generate a unique room code and create an invite
-                        link you can share with your friends.
+                        Next, we'll save your game to Supabase, generate a
+                        unique room code and create an invite link to share
+                        with your friends.
                       </p>
                     </div>
                   </div>
