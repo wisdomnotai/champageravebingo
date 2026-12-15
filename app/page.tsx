@@ -34,7 +34,7 @@ const steps = [
   {
     title: "Create a room",
     text: "Host a game and send the code to your favourite people.",
-    src: "/images/step-host.jpg",
+    src: "/images/step-host.svg",
     alt: "Friends laughing together over a phone at a house party",
     caption: "the group chat",
     rotate: -3,
@@ -42,7 +42,7 @@ const steps = [
   {
     title: "Relive your year",
     text: "Tap the moments that really happened to you. Be honest, your friends will know.",
-    src: "/images/step-relive.jpg",
+    src: "/images/step-relive.svg",
     alt: "Printed photos spread across a table",
     caption: "be honest",
     rotate: 3,
@@ -50,7 +50,7 @@ const steps = [
   {
     title: "Climb the leaderboard",
     text: "Compare scores and find out who had the biggest year.",
-    src: "/images/step-win.jpg",
+    src: "/images/step-win.svg",
     alt: "Friends cheering and celebrating a win",
     caption: "winner winner",
     rotate: -2,
