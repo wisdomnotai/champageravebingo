@@ -37,5 +37,11 @@ export function useRoomRealtime(gameId: string | null, onChange: () => void) {
     };
   }, [gameId]);
 
+  useEffect(() => {
+    if (!gameId || connected) return;
+    const timer = window.setInterval(() => onChangeRef.current(), 15_000);
+    return () => window.clearInterval(timer);
+  }, [gameId, connected]);
+
   return connected;
 }

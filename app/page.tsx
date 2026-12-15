@@ -660,9 +660,6 @@ export default function Home() {
             <div className="magnetic">
               <Link
                 href="/host"
-                onClick={(e) =>
-                  burst({ x: e.clientX, y: e.clientY, count: 50, angle: 90, spread: 140, power: 280 })
-                }
                 className={`flex items-center justify-center gap-2 rounded-full bg-[#FF5A7E] px-8 py-4 font-bold text-[#1B0E38] transition-colors duration-300 hover:bg-[#F3D9A0] ${focusRing}`}
               >
                 Create a game
@@ -928,9 +925,6 @@ export default function Home() {
           <div className="magnetic mt-8 inline-block">
             <Link
               href="/host"
-              onClick={(e) =>
-                burst({ x: e.clientX, y: e.clientY, count: 60, angle: 90, spread: 160, power: 320 })
-              }
               className={`inline-flex items-center gap-2 rounded-full bg-[#FF5A7E] px-8 py-4 text-base font-bold text-[#1B0E38] transition-colors duration-300 hover:bg-[#F3D9A0] sm:px-10 sm:py-5 sm:text-lg ${focusRing}`}
             >
               Create a game

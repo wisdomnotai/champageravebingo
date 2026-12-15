@@ -75,50 +75,6 @@ const hostMarquee = [
   "Make a memory",
 ];
 
-function hostConfettiBurst(x: number, y: number) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  const colors = ["#F3D9A0", "#FF5A7E", "#8F6BFF", "#FBF4E6", "#FFC857"];
-
-  for (let index = 0; index < 42; index++) {
-    const piece = document.createElement("span");
-    const size = gsap.utils.random(6, 12);
-    const angle = gsap.utils.random(25, 155) * (Math.PI / 180);
-    const distance = gsap.utils.random(100, 300);
-    const dx = Math.cos(angle) * distance;
-    const dy = -Math.sin(angle) * distance;
-
-    Object.assign(piece.style, {
-      position: "fixed",
-      left: `${x}px`,
-      top: `${y}px`,
-      width: `${size}px`,
-      height: `${size * 1.6}px`,
-      borderRadius: "2px",
-      backgroundColor: gsap.utils.random(colors),
-      pointerEvents: "none",
-      zIndex: "9999",
-    });
-    document.body.appendChild(piece);
-
-    gsap
-      .timeline({ onComplete: () => piece.remove() })
-      .to(piece, { x: dx, y: dy, duration: 0.65, ease: "power2.out" })
-      .to(
-        piece,
-        {
-          x: dx + gsap.utils.random(-50, 50),
-          y: dy + gsap.utils.random(140, 280),
-          opacity: 0,
-          duration: 1.1,
-          ease: "power1.in",
-        },
-        "-=0.05"
-      );
-    gsap.to(piece, { rotation: gsap.utils.random(-540, 540), duration: 1.7, ease: "none" });
-  }
-}
-
 type Step = "details" | "questions" | "review" | "created";
 
 type CreatedGame = {
@@ -569,7 +525,6 @@ export default function HostPage() {
         throw new Error(result.error || "Unable to create your game.");
       }
 
-      hostConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.3);
       setCreatedGame(result.game);
       setStep("created");
       router.push(`/host/${result.game.roomCode}`);
@@ -1319,10 +1274,8 @@ export default function HostPage() {
                     What&apos;s next?
                   </p>
                   <p className="mt-2 text-xs leading-6 text-white/55">
-                    Your room has been created successfully. We&apos;re building
-                    the player joining page and private host dashboard next.
-                    Until those pages are ready, the invitation link is
-                    generated but players cannot join through it yet.
+                    Your room is ready to share. Players can open the link,
+                    choose a display name and join your waiting room.
                   </p>
                 </div>
 

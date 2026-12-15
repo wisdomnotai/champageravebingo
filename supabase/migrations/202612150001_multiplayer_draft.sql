@@ -214,12 +214,8 @@ begin
     values (v_player_id, p_token_hash, coalesce(v_game.expires_at, now() + interval '24 hours'));
 
   insert into public.player_board_squares(player_id, position, bingo_item_id)
-  select v_player_id, (row_number() over (order by random()) - 1)::integer, shuffled.id
-  from (
-    select bi.id from public.bingo_items bi
-    where bi.game_id = v_game.id
-    order by random()
-  ) shuffled;
+  select v_player_id, (row_number() over (order by random()) - 1)::integer, bi.id
+  from public.bingo_items bi where bi.game_id = v_game.id;
 
   insert into public.player_scores(game_id, player_id) values (v_game.id, v_player_id);
   return query select v_player_id, v_game.id, v_game.title, v_game.status::text;
@@ -279,17 +275,21 @@ begin
 
   for v_line_number in 0..(v_board_size * 2 + 1) loop
     if v_line_number < v_board_size then
-      select array_agg(v_line_number * v_board_size + i) into v_line from generate_series(0, v_board_size - 1) i;
+      select array_agg(v_line_number * v_board_size + generated.pos) into v_line
+        from generate_series(0, v_board_size - 1) as generated(pos);
     elsif v_line_number < v_board_size * 2 then
-      select array_agg(i * v_board_size + (v_line_number - v_board_size)) into v_line from generate_series(0, v_board_size - 1) i;
+      select array_agg(generated.pos * v_board_size + (v_line_number - v_board_size)) into v_line
+        from generate_series(0, v_board_size - 1) as generated(pos);
     elsif v_line_number = v_board_size * 2 then
-      select array_agg(i * v_board_size + i) into v_line from generate_series(0, v_board_size - 1) i;
+      select array_agg(generated.pos * v_board_size + generated.pos) into v_line
+        from generate_series(0, v_board_size - 1) as generated(pos);
     else
-      select array_agg(i * v_board_size + (v_board_size - 1 - i)) into v_line from generate_series(0, v_board_size - 1) i;
+      select array_agg(generated.pos * v_board_size + (v_board_size - 1 - generated.pos)) into v_line
+        from generate_series(0, v_board_size - 1) as generated(pos);
     end if;
     if not exists (
-      select 1 from unnest(v_line) pos
-      left join public.player_board_squares s on s.player_id = v_player.id and s.position = pos
+      select 1 from unnest(v_line) as line_cell(pos)
+      left join public.player_board_squares s on s.player_id = v_player.id and s.position = line_cell.pos
       where s.completed_at is null
     ) then v_lines := v_lines + 1; end if;
   end loop;
