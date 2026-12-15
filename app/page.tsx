@@ -1,93 +1,82 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Camera,
-  Check,
-  ClipboardCheck,
-  Gamepad2,
-  Heart,
-  Laptop,
-  Menu,
-  Mic2,
-  PartyPopper,
-  Pizza,
-  Plane,
-  Sparkles,
-  Star,
-  Trophy,
-  Wallet,
-  Wine,
-  X,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Menu, Star, X } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const bingoItems = [
-  { icon: Plane, label: "Travelled abroad", color: "#FFE5B9" },
-  { icon: Heart, label: "Found love", color: "#FBD9DE" },
-  { icon: Laptop, label: "Learned to code", color: "#E5DDFB" },
-  { icon: Mic2, label: "Went to a concert", color: "#DDF1E5" },
-  { icon: Pizza, label: "Tried new food", color: "#FFE5B9" },
-  { icon: Trophy, label: "Won something", color: "#FBD9DE" },
-  { icon: PartyPopper, label: "Threw a party", color: "#E5DDFB" },
-  { icon: Wallet, label: "Made big money", color: "#DDF1E5" },
-  { icon: Camera, label: "Made memories", color: "#FFE5B9" },
+/*
+  Palette
+  Midnight  #1B0E38   Plum  #24124A   Champagne  #F3D9A0
+  Flamingo  #FF5A7E   Paper #FBF4E6   Violet     #8F6BFF
+*/
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D9A0]";
+
+const moments = [
+  "Travelled abroad",
+  "Found love",
+  "Learned to code",
+  "Went to a concert",
+  "Tried new food",
+  "Won something",
+  "Threw a party",
+  "Made big money",
+  "Made memories",
 ];
 
-const features = [
+const steps = [
   {
-    icon: Gamepad2,
     title: "Create a room",
-    description: "Host a game and invite your favourite people.",
-    color: "#FFE5B9",
-    iconColor: "#A36A43",
+    text: "Host a game and send the code to your favourite people.",
+    src: "/images/step-host.jpg",
+    alt: "Friends laughing together over a phone at a house party",
+    caption: "the group chat",
+    rotate: -3,
   },
   {
-    icon: ClipboardCheck,
     title: "Relive your year",
-    description: "Pick the moments and experiences that happened to you.",
-    color: "#E5DDFB",
-    iconColor: "#6954A5",
+    text: "Tap the moments that really happened to you. Be honest, your friends will know.",
+    src: "/images/step-relive.jpg",
+    alt: "Printed photos spread across a table",
+    caption: "be honest",
+    rotate: 3,
   },
   {
-    icon: Trophy,
     title: "Climb the leaderboard",
-    description: "Compare scores and find out who had the biggest year.",
-    color: "#FBD9DE",
-    iconColor: "#B84F68",
+    text: "Compare scores and find out who had the biggest year.",
+    src: "/images/step-win.jpg",
+    alt: "Friends cheering and celebrating a win",
+    caption: "winner winner",
+    rotate: -2,
   },
 ];
 
-// Fixed positions (not random) so server and client render the same HTML.
-const stars = [
-  { top: "8%", left: "6%", size: 14 },
-  { top: "14%", left: "28%", size: 10 },
-  { top: "6%", left: "46%", size: 16 },
-  { top: "18%", left: "63%", size: 10 },
-  { top: "9%", left: "82%", size: 14 },
-  { top: "30%", left: "92%", size: 10 },
-  { top: "42%", left: "3%", size: 12 },
-  { top: "55%", left: "48%", size: 10 },
-  { top: "68%", left: "95%", size: 14 },
-  { top: "80%", left: "8%", size: 12 },
-  { top: "86%", left: "40%", size: 10 },
-  { top: "74%", left: "70%", size: 12 },
+const leaderboard = [
+  { name: "Amaka", score: 8 },
+  { name: "Tobi", score: 6 },
+  { name: "Dayo", score: 5 },
 ];
 
-const CONFETTI_COLORS = [
-  "#F07875",
-  "#FFD477",
-  "#B9A9E8",
-  "#A8D9BC",
-  "#FBD9DE",
-  "#FFFFFF",
+// Fixed positions so server and client render the same HTML
+const stars = [
+  { top: "6%", left: "5%", size: 14 },
+  { top: "12%", left: "30%", size: 10 },
+  { top: "5%", left: "52%", size: 16 },
+  { top: "16%", left: "70%", size: 10 },
+  { top: "8%", left: "90%", size: 14 },
+  { top: "38%", left: "2%", size: 12 },
+  { top: "52%", left: "47%", size: 10 },
+  { top: "62%", left: "96%", size: 12 },
+  { top: "78%", left: "10%", size: 10 },
 ];
+
+const CONFETTI_COLORS = ["#F3D9A0", "#FF5A7E", "#8F6BFF", "#FBF4E6", "#FFC857"];
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
@@ -97,21 +86,13 @@ type BurstOptions = {
   x: number;
   y: number;
   count?: number;
-  angle?: number; // 90 = straight up, 0 = right, 180 = left
+  angle?: number; // 90 = up, 0 = right, 180 = left
   spread?: number;
   power?: number;
 };
 
-// Confetti lives outside React: we add plain DOM nodes, animate them with
-// GSAP, and remove each one when its animation finishes.
-function burst({
-  x,
-  y,
-  count = 40,
-  angle = 90,
-  spread = 120,
-  power = 300,
-}: BurstOptions) {
+// Confetti is plain DOM: create, animate with GSAP, remove when finished.
+function burst({ x, y, count = 40, angle = 90, spread = 120, power = 300 }: BurstOptions) {
   if (prefersReducedMotion()) return;
 
   for (let i = 0; i < count; i++) {
@@ -130,25 +111,15 @@ function burst({
       pointerEvents: "none",
       zIndex: "9999",
     });
-
     document.body.appendChild(piece);
 
-    const direction =
-      ((angle + gsap.utils.random(-spread / 2, spread / 2)) * Math.PI) / 180;
-    const distance = gsap.utils.random(power * 0.4, power);
-    const dx = Math.cos(direction) * distance;
-    const dy = -Math.sin(direction) * distance;
+    const dir = ((angle + gsap.utils.random(-spread / 2, spread / 2)) * Math.PI) / 180;
+    const dist = gsap.utils.random(power * 0.4, power);
+    const dx = Math.cos(dir) * dist;
+    const dy = -Math.sin(dir) * dist;
 
     const tl = gsap.timeline({ onComplete: () => piece.remove() });
-
-    // 1) shoot out and up
-    tl.to(piece, {
-      x: dx,
-      y: dy,
-      duration: gsap.utils.random(0.45, 0.75),
-      ease: "power2.out",
-    });
-    // 2) drift sideways and fall with gravity while fading
+    tl.to(piece, { x: dx, y: dy, duration: gsap.utils.random(0.45, 0.75), ease: "power2.out" });
     tl.to(piece, {
       x: dx + gsap.utils.random(-80, 80),
       y: dy + gsap.utils.random(260, 520),
@@ -156,16 +127,10 @@ function burst({
       duration: gsap.utils.random(1.1, 1.8),
       ease: "power1.in",
     });
-    // 3) spin the whole time
-    gsap.to(piece, {
-      rotation: gsap.utils.random(-720, 720),
-      duration: 2.4,
-      ease: "none",
-    });
+    gsap.to(piece, { rotation: gsap.utils.random(-720, 720), duration: 2.4, ease: "none" });
   }
 }
 
-// Party poppers from both bottom corners of the screen
 function partyPoppers() {
   const y = window.innerHeight;
   burst({ x: 0, y, count: 70, angle: 60, spread: 50, power: 700 });
@@ -173,10 +138,41 @@ function partyPoppers() {
 }
 
 function scoreMessage(count: number) {
-  if (count === 0) return "Tap a tile to start!";
-  if (count < 4) return "Nice start!";
-  if (count < 9) return "You're doing great!";
-  return "Full card. Legend!";
+  if (count === 0) return "tap what happened to you";
+  if (count < 4) return "nice start!";
+  if (count < 9) return "you're doing great";
+  return "full card. legend!";
+}
+
+function Polaroid({
+  src,
+  alt,
+  caption,
+  sizes,
+  ratio = "aspect-[4/5]",
+  priority = false,
+}: {
+  src: string;
+  alt: string;
+  caption: string;
+  sizes: string;
+  ratio?: string;
+  priority?: boolean;
+}) {
+  return (
+    <figure className="relative bg-[#FBF4E6] p-2 pb-9 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.7)] sm:p-3 sm:pb-12">
+      <span
+        aria-hidden="true"
+        className="absolute -top-3 left-1/2 h-6 w-14 -translate-x-1/2 -rotate-3 bg-[#F3D9A0]/80"
+      />
+      <div className={`relative overflow-hidden bg-[#24124A] ${ratio}`}>
+        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+      </div>
+      <figcaption className="absolute inset-x-0 bottom-1.5 text-center font-[family-name:var(--font-hand)] text-lg text-[#1B0E38] sm:bottom-2.5 sm:text-2xl">
+        {caption}
+      </figcaption>
+    </figure>
+  );
 }
 
 export default function Home() {
@@ -188,107 +184,61 @@ export default function Home() {
     const context = gsap.context(() => {
       if (prefersReducedMotion()) return;
 
-      // ---------- 1. Page-load sequence ----------
-      const timeline = gsap.timeline({
-        defaults: { ease: "power3.out" },
-      });
+      // ---- Page load: headline lines rise, polaroids get "thrown" on, card lands ----
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-      timeline.fromTo(
-        ".hero-content > *",
-        { y: 40, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.15 }
+      tl.fromTo(".hero-line", { yPercent: 110 }, { yPercent: 0, duration: 0.9, stagger: 0.12 });
+      tl.fromTo(
+        ".hero-copy",
+        { y: 24, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.12 },
+        "-=0.5"
       );
-
-      timeline.fromTo(
-        ".hero-card",
-        { y: 60, rotation: -5, autoAlpha: 0 },
+      tl.fromTo(
+        ".hero-polaroid",
+        {
+          y: -180,
+          autoAlpha: 0,
+          rotation: (_i: number, el: HTMLElement) => Number(el.dataset.rotate) + 25,
+        },
         {
           y: 0,
-          rotation: 2,
           autoAlpha: 1,
-          duration: 1,
-          ease: "back.out(1.2)",
+          rotation: (_i: number, el: HTMLElement) => Number(el.dataset.rotate),
+          duration: 1.1,
+          stagger: 0.15,
+          ease: "back.out(1.3)",
         },
+        "-=1"
+      );
+      tl.fromTo(
+        ".bingo-card",
+        { y: 60, rotation: 4, autoAlpha: 0 },
+        { y: 0, rotation: -1.5, autoAlpha: 1, duration: 0.9, ease: "back.out(1.2)" },
+        "-=0.6"
+      );
+      tl.fromTo(
+        ".bingo-cell",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.3, stagger: 0.05 },
         "-=0.5"
       );
 
-      timeline.fromTo(
-        ".bingo-tile",
-        { scale: 0.6, autoAlpha: 0 },
-        {
-          scale: 1,
-          autoAlpha: 1,
-          duration: 0.5,
-          stagger: 0.08,
-          ease: "back.out(1.7)",
-        },
-        "-=0.55"
-      );
-
-      timeline.fromTo(
-        ".alien-spin",
-        { scale: 0, rotation: -90, autoAlpha: 0 },
-        {
-          scale: 1,
-          rotation: 0,
-          autoAlpha: 1,
-          duration: 0.7,
-          ease: "back.out(2.5)",
-        },
-        "-=0.2"
-      );
-
-      // ---------- 2. Feature cards pop in when scrolled to ----------
-      gsap.fromTo(
-        ".feature-card",
-        { y: 50, autoAlpha: 0 },
-        {
-          y: 0,
-          autoAlpha: 1,
-          duration: 0.7,
-          stagger: 0.2,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: ".features-grid",
-            start: "top 85%",
-            once: true,
-          },
-        }
-      );
-
-      gsap.fromTo(
-        ".feature-icon",
-        { scale: 0, rotation: -45 },
-        {
-          scale: 1,
-          rotation: 0,
-          duration: 0.9,
-          stagger: 0.2,
-          ease: "elastic.out(1, 0.5)",
-          scrollTrigger: {
-            trigger: ".features-grid",
-            start: "top 85%",
-            once: true,
-          },
-        }
-      );
-
-      // ---------- 3. Shapes that each drift their own way ----------
-      // "random()" is evaluated per element, and repeatRefresh re-rolls
-      // the values every cycle, so no two shapes ever move alike.
-      gsap.to(".floating-shape", {
-        x: "random(-30, 30)",
-        y: "random(-40, 40)",
-        rotation: "random(-35, 35)",
-        scale: "random(0.9, 1.15)",
-        duration: "random(2, 4)",
+      // Polaroids breathe a little once they've landed
+      gsap.to(".hero-polaroid", {
+        y: "random(-8, 8)",
+        duration: "random(2.5, 4)",
+        delay: 2.6,
         repeat: -1,
         yoyo: true,
         repeatRefresh: true,
         ease: "sine.inOut",
       });
 
-      // ---------- 4. Twinkling stars ----------
+      // ---- Marquee ----
+      gsap.to(".marquee-track", { xPercent: -50, duration: 32, ease: "none", repeat: -1 });
+
+      // ---- Stars ----
       gsap.to(".twinkle", {
         scale: "random(0.5, 1.5)",
         opacity: "random(0.2, 1)",
@@ -301,92 +251,65 @@ export default function Home() {
         stagger: { each: 0.12 },
       });
 
-      // ---------- 5. The UFO ----------
-      // Outer element flies across, inner element wobbles.
-      // Two elements, so the two tweens never fight over the same property.
+      // ---- UFO: outer flies, inner wobbles (two elements, no tween conflict) ----
       gsap.fromTo(
         ".ufo-fly",
         { x: "-25vw" },
+        { x: "125vw", duration: 16, repeat: -1, repeatDelay: 4, ease: "none" }
+      );
+      gsap.to(".ufo-wobble", { y: 22, rotation: 6, duration: 1.2, repeat: -1, yoyo: true, ease: "sine.inOut" });
+      gsap.to(".ufo-beam", { opacity: 0.08, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
+      gsap.to(".ufo-light", { opacity: 0.15, duration: 0.35, repeat: -1, yoyo: true, stagger: { each: 0.18 } });
+
+      // ---- Steps: photo drops in like a polaroid, text and rows follow ----
+      gsap.utils.toArray<HTMLElement>(".step").forEach((step) => {
+        const photo = step.querySelector<HTMLElement>(".step-photo");
+        const trigger = { trigger: step, start: "top 80%", once: true };
+
+        if (photo) {
+          gsap.fromTo(
+            photo,
+            { y: -90, autoAlpha: 0, rotation: Number(photo.dataset.rotate) + 14 },
+            {
+              y: 0,
+              autoAlpha: 1,
+              rotation: Number(photo.dataset.rotate),
+              duration: 1,
+              ease: "back.out(1.4)",
+              scrollTrigger: trigger,
+            }
+          );
+        }
+
+        gsap.fromTo(
+          step.querySelectorAll(".step-text > *"),
+          { y: 30, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.12, ease: "power3.out", scrollTrigger: trigger }
+        );
+
+        const rows = step.querySelectorAll(".lb-row");
+        if (rows.length) {
+          gsap.fromTo(
+            rows,
+            { x: 30, autoAlpha: 0 },
+            { x: 0, autoAlpha: 1, duration: 0.5, stagger: 0.15, delay: 0.5, scrollTrigger: trigger }
+          );
+        }
+      });
+
+      // ---- Closing call to action ----
+      gsap.fromTo(
+        ".cta-content > *",
+        { y: 40, autoAlpha: 0 },
         {
-          x: "125vw",
-          duration: 14,
-          repeat: -1,
-          repeatDelay: 3,
-          ease: "none",
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.8,
+          stagger: 0.15,
+          ease: "power3.out",
+          scrollTrigger: { trigger: ".cta-content", start: "top 85%", once: true },
         }
       );
-
-      gsap.to(".ufo-wobble", {
-        y: 22,
-        rotation: 6,
-        duration: 1.2,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-
-      gsap.to(".ufo-beam", {
-        opacity: 0.08,
-        duration: 0.7,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-
-      gsap.to(".ufo-light", {
-        opacity: 0.15,
-        duration: 0.35,
-        repeat: -1,
-        yoyo: true,
-        stagger: { each: 0.18 },
-      });
-
-      // ---------- 6. The alien bobbing on the card ----------
-      gsap.to(".alien-bob", {
-        y: -10,
-        rotation: 12,
-        duration: 0.7,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-
-      // ---------- 7. Hero card tilts toward the pointer ----------
-      const card = document.querySelector<HTMLElement>(".hero-card");
-      const isTouch = window.matchMedia("(hover: none)").matches;
-
-      if (card && !isTouch) {
-        const rotateX = gsap.quickTo(card, "rotationX", {
-          duration: 0.5,
-          ease: "power3.out",
-        });
-        const rotateY = gsap.quickTo(card, "rotationY", {
-          duration: 0.5,
-          ease: "power3.out",
-        });
-
-        gsap.set(card, { transformPerspective: 900 });
-
-        const onMove = (e: MouseEvent) => {
-          const rect = card.getBoundingClientRect();
-          const px = (e.clientX - rect.left) / rect.width - 0.5;
-          const py = (e.clientY - rect.top) / rect.height - 0.5;
-          rotateY(px * 10);
-          rotateX(py * -10);
-        };
-        const onLeave = () => {
-          rotateX(0);
-          rotateY(0);
-        };
-
-        card.addEventListener("mousemove", onMove);
-        card.addEventListener("mouseleave", onLeave);
-
-        return () => {
-          card.removeEventListener("mousemove", onMove);
-          card.removeEventListener("mouseleave", onLeave);
-        };
-      }
     }, pageRef);
 
     return () => context.revert();
@@ -394,85 +317,51 @@ export default function Home() {
 
   const closeMenu = () => setIsMenuOpen(false);
 
-  const toggleTile = (
-    label: string,
-    event: React.MouseEvent<HTMLButtonElement>
-  ) => {
+  const toggleTile = (label: string, event: React.MouseEvent<HTMLButtonElement>) => {
     const tile = event.currentTarget;
-    const isChecked = checked.includes(label);
-    const next = isChecked
-      ? checked.filter((item) => item !== label)
-      : [...checked, label];
+    const path = tile.querySelector("path");
+    const wasChecked = checked.includes(label);
+    const next = wasChecked ? checked.filter((item) => item !== label) : [...checked, label];
 
     setChecked(next);
 
-    if (prefersReducedMotion()) return;
+    if (prefersReducedMotion()) {
+      gsap.set(path, { strokeDashoffset: wasChecked ? 1 : 0 });
+      return;
+    }
 
-    // pop the tile
-    gsap.fromTo(
-      tile,
-      { scale: 0.8 },
-      { scale: 1, duration: 0.7, ease: "elastic.out(1, 0.4)" }
-    );
+    // Draw (or erase) the pen circle around the tile
+    gsap.to(path, {
+      strokeDashoffset: wasChecked ? 1 : 0,
+      duration: wasChecked ? 0.25 : 0.5,
+      ease: "power2.out",
+    });
 
-    // bump the score number
-    gsap.fromTo(
-      ".score-number",
-      { scale: 1.5 },
-      { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" }
-    );
+    gsap.fromTo(".score-number", { scale: 1.4 }, { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" });
 
-    if (!isChecked) {
+    if (!wasChecked) {
       const rect = tile.getBoundingClientRect();
       burst({
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
-        count: 16,
+        count: 14,
         angle: 90,
         spread: 160,
         power: 140,
       });
     }
 
-    if (next.length === bingoItems.length) {
-      partyPoppers();
-    }
+    if (next.length === moments.length) partyPoppers();
   };
 
-  const spinAlien = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (prefersReducedMotion()) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-
-    gsap.fromTo(
-      event.currentTarget,
-      { rotation: 0, scale: 1 },
-      { rotation: 720, scale: 1.3, duration: 0.8, ease: "power2.out" }
-    );
-    gsap.to(event.currentTarget, {
-      scale: 1,
-      duration: 0.4,
-      delay: 0.8,
-      ease: "back.out(2)",
-    });
-
-    burst({
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-      count: 30,
-      angle: 90,
-      spread: 360,
-      power: 220,
-    });
-  };
-
-  const isComplete = checked.length === bingoItems.length;
+  const isComplete = checked.length === moments.length;
 
   return (
     <main
       ref={pageRef}
-      className="relative min-h-screen overflow-hidden bg-[#FFF9F0] text-[#292333]"
+      className="relative min-h-screen overflow-hidden bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]"
     >
-      {/* Twinkling background stars */}
+      {/* Night sky */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[900px] motion-reduce:hidden"
@@ -481,7 +370,7 @@ export default function Home() {
           <Star
             key={index}
             size={star.size}
-            fill="#FFD477"
+            fill="#F3D9A0"
             strokeWidth={0}
             className="twinkle absolute"
             style={{ top: star.top, left: star.left }}
@@ -489,62 +378,45 @@ export default function Home() {
         ))}
       </div>
 
-      {/* The UFO */}
+      {/* UFO */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-0 top-28 z-[1] motion-reduce:hidden sm:top-32"
       >
         <div className="ufo-fly">
           <div className="ufo-wobble">
-            <svg
-              viewBox="0 0 120 92"
-              className="w-20 sm:w-28"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <polygon
-                className="ufo-beam"
-                points="46,50 74,50 104,90 16,90"
-                fill="#FFD477"
-                opacity="0.35"
-              />
-              <ellipse cx="60" cy="28" rx="21" ry="19" fill="#DDF1E5" />
-              <circle cx="60" cy="27" r="9" fill="#83B99A" />
-              <circle cx="56.5" cy="25.5" r="2" fill="#292333" />
-              <circle cx="63.5" cy="25.5" r="2" fill="#292333" />
-              <ellipse cx="60" cy="42" rx="50" ry="13" fill="#292333" />
-              <circle className="ufo-light" cx="26" cy="43" r="3.5" fill="#F07875" />
-              <circle className="ufo-light" cx="44" cy="47" r="3.5" fill="#FFD477" />
-              <circle className="ufo-light" cx="60" cy="48" r="3.5" fill="#A8D9BC" />
-              <circle className="ufo-light" cx="76" cy="47" r="3.5" fill="#B9A9E8" />
-              <circle className="ufo-light" cx="94" cy="43" r="3.5" fill="#F07875" />
+            <svg viewBox="0 0 120 92" className="w-20 sm:w-28" xmlns="http://www.w3.org/2000/svg">
+              <polygon className="ufo-beam" points="46,50 74,50 104,90 16,90" fill="#F3D9A0" opacity="0.3" />
+              <ellipse cx="60" cy="28" rx="21" ry="19" fill="#FBF4E6" opacity="0.9" />
+              <circle cx="60" cy="27" r="9" fill="#A8D9BC" />
+              <circle cx="56.5" cy="25.5" r="2" fill="#1B0E38" />
+              <circle cx="63.5" cy="25.5" r="2" fill="#1B0E38" />
+              <ellipse cx="60" cy="42" rx="50" ry="13" fill="#8F6BFF" />
+              <circle className="ufo-light" cx="26" cy="43" r="3.5" fill="#FF5A7E" />
+              <circle className="ufo-light" cx="44" cy="47" r="3.5" fill="#F3D9A0" />
+              <circle className="ufo-light" cx="60" cy="48" r="3.5" fill="#FBF4E6" />
+              <circle className="ufo-light" cx="76" cy="47" r="3.5" fill="#F3D9A0" />
+              <circle className="ufo-light" cx="94" cy="43" r="3.5" fill="#FF5A7E" />
             </svg>
           </div>
         </div>
       </div>
 
+      {/* Navigation */}
       <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12">
         <Link
           href="/"
           onClick={closeMenu}
-          className="text-xl font-black tracking-tight sm:text-2xl"
+          className={`text-xl font-extrabold tracking-tight sm:text-2xl ${focusRing}`}
         >
-          champagne
-          <span className="text-[#F07875]">rave</span>
-          <span className="text-[#8B79C9]">bingo.</span>
+          champagneravebingo<span className="text-[#FF5A7E]">.</span>
         </Link>
 
-        <div className="hidden items-center gap-8 text-sm font-semibold md:flex">
-          <Link
-            href="/leaderboard"
-            className="transition-colors hover:text-[#F07875]"
-          >
+        <div className="hidden items-center gap-8 text-sm font-medium text-[#D9CFF0] md:flex">
+          <Link href="/leaderboard" className={`transition-colors hover:text-[#F3D9A0] ${focusRing}`}>
             Leaderboard
           </Link>
-
-          <Link
-            href="/join"
-            className="transition-colors hover:text-[#F07875]"
-          >
+          <Link href="/join" className={`transition-colors hover:text-[#F3D9A0] ${focusRing}`}>
             Join a game
           </Link>
         </div>
@@ -552,7 +424,7 @@ export default function Home() {
         <div className="hidden md:block">
           <Link
             href="/host"
-            className="flex items-center gap-2 rounded-full bg-[#292333] px-6 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#F07875]"
+            className={`flex items-center gap-2 rounded-full bg-[#F3D9A0] px-6 py-3 text-sm font-bold text-[#1B0E38] transition-colors hover:bg-[#FF5A7E] ${focusRing}`}
           >
             Host a game
             <ArrowUpRight size={16} />
@@ -565,7 +437,7 @@ export default function Home() {
           aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={isMenuOpen}
           aria-controls="mobile-navigation"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#292333]/10 bg-white transition-colors hover:bg-[#FBD9DE] md:hidden"
+          className={`flex h-11 w-11 items-center justify-center rounded-full border border-[#FBF4E6]/20 transition-colors hover:bg-[#24124A] md:hidden ${focusRing}`}
         >
           {isMenuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
@@ -573,29 +445,19 @@ export default function Home() {
         {isMenuOpen && (
           <div
             id="mobile-navigation"
-            className="absolute left-5 right-5 top-full mt-2 rounded-3xl border border-[#EFE5D9] bg-white p-4 shadow-xl shadow-[#292333]/10 md:hidden"
+            className="absolute left-5 right-5 top-full mt-2 rounded-2xl border border-[#FBF4E6]/10 bg-[#24124A] p-4 shadow-2xl md:hidden"
           >
             <div className="flex flex-col gap-1">
-              <Link
-                href="/leaderboard"
-                onClick={closeMenu}
-                className="rounded-2xl px-4 py-4 text-sm font-bold transition-colors hover:bg-[#FFF3E8]"
-              >
+              <Link href="/leaderboard" onClick={closeMenu} className={`rounded-xl px-4 py-4 text-sm font-bold hover:bg-[#1B0E38] ${focusRing}`}>
                 Leaderboard
               </Link>
-
-              <Link
-                href="/join"
-                onClick={closeMenu}
-                className="rounded-2xl px-4 py-4 text-sm font-bold transition-colors hover:bg-[#FFF3E8]"
-              >
+              <Link href="/join" onClick={closeMenu} className={`rounded-xl px-4 py-4 text-sm font-bold hover:bg-[#1B0E38] ${focusRing}`}>
                 Join a game
               </Link>
-
               <Link
                 href="/host"
                 onClick={closeMenu}
-                className="mt-2 flex items-center justify-center gap-2 rounded-full bg-[#F07875] px-5 py-4 text-sm font-bold text-white transition-colors hover:bg-[#E76569]"
+                className={`mt-2 flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-5 py-4 text-sm font-bold text-[#1B0E38] ${focusRing}`}
               >
                 Host a game
                 <ArrowUpRight size={16} />
@@ -605,253 +467,285 @@ export default function Home() {
         )}
       </nav>
 
-      <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-12 sm:px-6 sm:pb-24 sm:pt-16 lg:grid-cols-2 lg:px-12 lg:pb-32 lg:pt-24">
-        <div className="hero-content relative z-10">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#F4D9B9] bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[#A36A43] sm:mb-8 sm:text-xs">
-            <Sparkles size={14} className="text-[#F07875]" />
-            Good times. Great memories.
-          </div>
-
-          <h1 className="max-w-2xl text-5xl font-black leading-[0.98] tracking-[-0.06em] sm:text-7xl lg:text-8xl">
-            Your year.
-            <br />
-            Your people.
-            <br />
-            <span className="relative inline-block text-[#F07875]">
-              Your bingo!
-              <span className="absolute -bottom-2 left-0 h-2 w-full -rotate-2 rounded-full bg-[#FFD477]" />
+      {/* Hero */}
+      <section className="relative z-10 mx-auto grid max-w-7xl items-center gap-16 px-5 pb-24 pt-10 sm:px-6 sm:pt-16 lg:grid-cols-2 lg:px-12 lg:pb-32 lg:pt-20">
+        <div>
+          <h1 className="text-5xl font-extrabold leading-[0.92] tracking-[-0.04em] sm:text-7xl lg:text-[6.25rem]">
+            <span className="block overflow-hidden pb-[0.08em]">
+              <span className="hero-line block text-[#FBF4E6]">Your year.</span>
+            </span>
+            <span className="block overflow-hidden pb-[0.08em]">
+              <span className="hero-line block text-[#F3D9A0]">Your people.</span>
+            </span>
+            <span className="block overflow-hidden pb-[0.08em]">
+              <span className="hero-line block text-[#FF5A7E]">Your bingo.</span>
             </span>
           </h1>
 
-          <p className="mt-7 max-w-lg text-base leading-7 text-[#77717D] sm:mt-8 sm:text-lg sm:leading-8">
-            The year-in-review party game where memories become points.
-            Gather your friends, tick off your moments and see who had the
-            wildest year.
+          <p className="hero-copy mt-7 max-w-md text-base leading-7 text-[#D9CFF0] sm:text-lg sm:leading-8">
+            The year-in-review party game where memories become points. Gather your friends,
+            tick off your moments and see who had the wildest year.
           </p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:gap-4">
+          <div className="hero-copy mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4">
             <Link
               href="/host"
               onClick={(e) =>
-                burst({
-                  x: e.clientX,
-                  y: e.clientY,
-                  count: 50,
-                  angle: 90,
-                  spread: 140,
-                  power: 280,
-                })
+                burst({ x: e.clientX, y: e.clientY, count: 50, angle: 90, spread: 140, power: 280 })
               }
-              className="flex items-center justify-center gap-2 rounded-full bg-[#F07875] px-8 py-4 font-bold text-white shadow-lg shadow-[#F07875]/20 transition-all duration-300 hover:-translate-y-1 hover:bg-[#E76569]"
+              className={`flex items-center justify-center gap-2 rounded-full bg-[#FF5A7E] px-8 py-4 font-bold text-[#1B0E38] transition-transform duration-300 hover:-translate-y-1 hover:bg-[#F3D9A0] ${focusRing}`}
             >
               Create a game
-              <Sparkles size={18} />
             </Link>
-
             <Link
               href="/join"
-              className="flex items-center justify-center gap-2 rounded-full border-2 border-[#292333]/10 bg-white px-8 py-4 font-bold transition-all duration-300 hover:-translate-y-1 hover:border-[#292333]/30"
+              className={`flex items-center justify-center gap-2 rounded-full border-2 border-[#FBF4E6]/25 px-8 py-4 font-bold transition-all duration-300 hover:-translate-y-1 hover:border-[#F3D9A0] ${focusRing}`}
             >
               Join your friends
               <ArrowRight size={18} />
             </Link>
           </div>
 
-          <div className="mt-6 flex items-center gap-2 text-xs font-medium text-[#A29BA5] sm:text-sm">
-            <Check size={16} className="shrink-0 text-[#83B99A]" />
+          <p className="hero-copy mt-5 text-sm text-[#B7AAD6]">
             No accounts. No complicated rules. Just good vibes.
-          </div>
+          </p>
         </div>
 
-        <div className="relative mx-auto flex w-full max-w-lg items-center justify-center px-2 py-10 sm:px-4">
-          {/* Floating party shapes */}
-          <div className="floating-shape absolute left-0 top-4 h-16 w-16 rounded-full bg-[#FFD477] sm:left-4 sm:h-24 sm:w-24" />
-          <div className="floating-shape absolute right-0 top-12 h-12 w-12 rounded-full bg-[#B9A9E8] sm:h-16 sm:w-16" />
-          <div className="floating-shape absolute bottom-4 left-6 h-16 w-16 rounded-full bg-[#A8D9BC] sm:left-12 sm:h-20 sm:w-20" />
-
-          <Star
-            aria-hidden="true"
-            size={44}
-            fill="#F07875"
-            strokeWidth={0}
-            className="floating-shape absolute bottom-10 right-4 sm:right-10"
-          />
+        {/* Polaroids frame a playable bingo card */}
+        <div className="relative mx-auto w-full max-w-md px-4 py-14 sm:px-0">
+          <div
+            data-rotate="-8"
+            style={{ transform: "rotate(-8deg)" }}
+            className="hero-polaroid absolute -left-2 -top-4 z-0 w-36 sm:-left-16 sm:-top-8 sm:w-52"
+          >
+            <Polaroid
+              src="/images/hero-friends.jpg"
+              alt="Friends laughing together at a night party"
+              caption="us, december"
+              sizes="(min-width: 640px) 208px, 144px"
+              priority
+            />
+          </div>
 
           <div
-            aria-hidden="true"
-            className="floating-shape absolute left-0 top-1/2 h-12 w-12 bg-[#8B79C9] sm:h-14 sm:w-14"
-            style={{ clipPath: "polygon(50% 0, 100% 100%, 0 100%)" }}
-          />
-
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 80 24"
-            className="floating-shape absolute -top-2 right-10 w-20"
-            fill="none"
+            data-rotate="10"
+            style={{ transform: "rotate(10deg)" }}
+            className="hero-polaroid absolute -right-1 -top-10 z-0 w-28 sm:-right-12 sm:-top-14 sm:w-40"
           >
-            <path
-              d="M3 12 Q13 0 23 12 T43 12 T63 12 T77 12"
-              stroke="#F07875"
-              strokeWidth="5"
-              strokeLinecap="round"
+            <Polaroid
+              src="/images/hero-toast.jpg"
+              alt="Glasses of champagne clinking in a toast"
+              caption="cheers!"
+              ratio="aspect-square"
+              sizes="(min-width: 640px) 160px, 112px"
+              priority
             />
-          </svg>
+          </div>
 
-          <div className="hero-card relative z-10 w-full rounded-[2rem] border-[5px] border-white bg-white p-4 shadow-2xl shadow-[#6A5360]/10 sm:border-[6px] sm:p-7">
-            {/* The alien: click it! */}
-            <button
-              type="button"
-              onClick={spinAlien}
-              aria-label="Say hi to the alien"
-              className="alien-spin absolute -top-7 right-6 z-30 cursor-pointer select-none text-4xl sm:-top-9 sm:text-5xl"
-            >
-              <span className="alien-bob block" aria-hidden="true">
-                👽
-              </span>
-            </button>
+          <div
+            data-rotate="7"
+            style={{ transform: "rotate(7deg)" }}
+            className="hero-polaroid absolute -bottom-6 -right-2 z-0 w-36 sm:-bottom-10 sm:-right-14 sm:w-52"
+          >
+            <Polaroid
+              src="/images/hero-dance.jpg"
+              alt="Friends dancing under party lights"
+              caption="no sleep"
+              sizes="(min-width: 640px) 208px, 144px"
+              priority
+            />
+          </div>
 
-            <div className="flex items-center justify-between">
+          <div className="bingo-card relative z-10 bg-[#FBF4E6] text-[#1B0E38] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)]">
+            <div className="flex items-end justify-between px-5 pb-3 pt-5 sm:px-6 sm:pt-6">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#A29BA5] sm:text-xs">
-                  The 2026 edition
-                </p>
-                <h2 className="mt-1 text-xl font-black sm:text-2xl">
+                <h2 className="text-2xl font-extrabold leading-none tracking-tight sm:text-3xl">
                   Memory card
                 </h2>
+                <p className="mt-1 font-[family-name:var(--font-hand)] text-xl leading-none text-[#8F6BFF] sm:text-2xl">
+                  the 2026 edition
+                </p>
               </div>
-
-              <span className="rounded-full bg-[#FFF0D3] p-3 text-[#A36A43]">
-                <Wine size={22} strokeWidth={1.8} />
-              </span>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-3">
-              {bingoItems.map(({ icon: Icon, label, color }) => {
-                const isChecked = checked.includes(label);
-
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={isChecked}
-                    onClick={(e) => toggleTile(label, e)}
-                    style={{ backgroundColor: color }}
-                    className={`bingo-tile relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-xl p-1.5 text-center transition-shadow hover:brightness-95 sm:rounded-2xl sm:p-3 ${
-                      isChecked
-                        ? "ring-[3px] ring-[#292333]"
-                        : "ring-0 ring-transparent"
-                    }`}
+            <div className="mx-4 grid grid-cols-3 border border-[#1B0E38]/80 sm:mx-5">
+              {moments.map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={checked.includes(label)}
+                  onClick={(e) => toggleTile(label, e)}
+                  className={`bingo-cell relative flex aspect-square cursor-pointer items-center justify-center border-b border-r border-[#1B0E38]/20 p-2 text-center text-[11px] font-bold leading-tight transition-colors hover:bg-[#F3D9A0]/40 sm:text-sm [&:nth-child(3n)]:border-r-0 [&:nth-last-child(-n+3)]:border-b-0 ${focusRing}`}
+                >
+                  <span className="relative z-10">{label}</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 100 100"
+                    className="pointer-events-none absolute inset-1"
+                    fill="none"
                   >
-                    {isChecked && (
-                      <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#292333] text-white sm:h-6 sm:w-6">
-                        <Check size={14} strokeWidth={3} />
-                      </span>
-                    )}
-                    <Icon
-                      size={24}
-                      strokeWidth={1.8}
-                      className="text-[#49414D] sm:h-8 sm:w-8"
+                    <path
+                      d="M52 8 C80 6 96 28 92 54 C88 82 60 96 36 90 C12 84 4 56 10 34 C16 14 40 10 62 14"
+                      stroke="#FF5A7E"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      pathLength="1"
+                      style={{ strokeDasharray: 1, strokeDashoffset: 1 }}
                     />
-                    <span className="mt-1.5 text-[9px] font-bold leading-tight text-[#49414D] sm:mt-2 sm:text-xs">
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
+                  </svg>
+                </button>
+              ))}
             </div>
 
-            <div className="mt-4 flex items-center justify-between rounded-2xl bg-[#292333] p-3 text-white sm:mt-5 sm:p-4">
-              <div>
-                <p className="text-[10px] text-white/60 sm:text-xs">
-                  Your current score
-                </p>
-                <p className="text-xs font-bold sm:text-sm">
-                  {scoreMessage(checked.length)}
-                </p>
-              </div>
+            <div className="mt-4 flex items-center justify-between border-t-2 border-dashed border-[#1B0E38]/25 px-5 py-4 sm:px-6">
+              <p className="font-[family-name:var(--font-hand)] text-xl text-[#1B0E38]/80 sm:text-2xl">
+                {scoreMessage(checked.length)}
+              </p>
               <p
-                className={`score-number text-2xl font-black sm:text-3xl ${
-                  isComplete ? "text-[#A8D9BC]" : "text-[#FFD477]"
+                className={`score-number text-3xl font-extrabold tracking-tight ${
+                  isComplete ? "text-[#8F6BFF]" : "text-[#FF5A7E]"
                 }`}
               >
-                {String(checked.length).padStart(2, "0")}/
-                {String(bingoItems.length).padStart(2, "0")}
+                {String(checked.length).padStart(2, "0")}/{String(moments.length).padStart(2, "0")}
               </p>
             </div>
           </div>
-
-          <div className="absolute -right-1 top-1/2 z-20 -rotate-12 rounded-xl bg-[#A8D9BC] px-3 py-2 text-xs font-black shadow-lg sm:-right-8 sm:rounded-2xl sm:px-5 sm:py-3 sm:text-sm">
-            LET&apos;S PLAY!
-          </div>
-
-          <div className="absolute -bottom-2 left-0 z-20 rotate-6 rounded-full bg-[#FBD9DE] px-3 py-2 text-xs font-black shadow-lg sm:px-5 sm:py-3 sm:text-sm">
-            <span className="flex items-center gap-2">
-              <Sparkles size={14} />
-              Good vibes only
-            </span>
-          </div>
         </div>
       </section>
 
-      <section className="relative z-10 border-t border-[#EFE5D9] bg-white px-5 py-16 sm:px-6 sm:py-20 lg:px-12">
-        <div className="mx-auto max-w-7xl">
-          <div className="mx-auto mb-12 max-w-xl text-center sm:mb-14">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#F07875]">
-              How it works
-            </p>
-            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
-              Three steps. Endless memories.
-            </h2>
-            <p className="mt-4 text-sm text-[#77717D] sm:text-base">
-              Get your people together and find out who really made the most
-              of the year.
-            </p>
-          </div>
+      {/* Marquee of moments */}
+      <div
+        aria-hidden="true"
+        className="relative z-10 overflow-hidden border-y border-[#FBF4E6]/10 bg-[#F3D9A0] py-4 text-[#1B0E38]"
+      >
+        <div className="marquee-track flex w-max items-center gap-8 whitespace-nowrap">
+          {[...moments, ...moments, ...moments, ...moments].map((label, index) => (
+            <span key={index} className="flex items-center gap-8 text-xl font-extrabold tracking-tight sm:text-2xl">
+              {label}
+              <Star size={16} fill="#FF5A7E" strokeWidth={0} />
+            </span>
+          ))}
+        </div>
+      </div>
 
-          <div className="features-grid grid gap-12 text-center md:grid-cols-3 md:gap-10">
-            {features.map(
-              ({ icon: Icon, title, description, color, iconColor }, index) => (
+      {/* How it works */}
+      <section className="relative z-10 bg-[#24124A] px-5 py-20 sm:px-6 sm:py-28 lg:px-12">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="max-w-xl text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
+            Three steps. Endless memories.
+          </h2>
+
+          <div className="mt-16 space-y-24 sm:mt-24 sm:space-y-32">
+            {steps.map((step, index) => (
+              <div
+                key={step.title}
+                className="step grid items-center gap-10 md:grid-cols-12 md:gap-8"
+              >
                 <div
-                  key={title}
-                  className="feature-card flex flex-col items-center"
+                  className={`relative mx-auto w-full max-w-xs md:col-span-5 md:max-w-none ${
+                    index % 2 === 0 ? "md:col-start-2" : "md:col-start-7 md:order-2"
+                  }`}
                 >
                   <div
-                    style={{ backgroundColor: color, color: iconColor }}
-                    className="feature-icon flex h-20 w-20 items-center justify-center rounded-3xl"
+                    className="step-photo mx-auto w-full max-w-xs"
+                    data-rotate={step.rotate}
+                    style={{ transform: `rotate(${step.rotate}deg)` }}
                   >
-                    <Icon size={34} strokeWidth={1.7} />
+                    <Polaroid
+                      src={step.src}
+                      alt={step.alt}
+                      caption={step.caption}
+                      sizes="(min-width: 768px) 320px, 80vw"
+                    />
                   </div>
 
-                  <p className="mt-5 text-xs font-black uppercase tracking-widest text-[#A29BA5]">
-                    Step 0{index + 1}
+                  {index === steps.length - 1 && (
+                    <div className="absolute -bottom-10 -right-1 w-52 rotate-2 bg-[#FBF4E6] p-4 text-[#1B0E38] shadow-[0_20px_45px_-15px_rgba(0,0,0,0.7)] sm:-right-8 sm:w-60">
+                      <p className="font-[family-name:var(--font-hand)] text-xl leading-none text-[#8F6BFF]">
+                        last night&apos;s room
+                      </p>
+                      <ol className="mt-2">
+                        {leaderboard.map((player, i) => (
+                          <li
+                            key={player.name}
+                            className="lb-row flex items-center justify-between border-b border-dashed border-[#1B0E38]/25 py-1.5 last:border-b-0"
+                          >
+                            <span className="font-bold">
+                              {i + 1}. {player.name}
+                            </span>
+                            <span className="font-extrabold text-[#FF5A7E]">{player.score}/9</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className={`step-text md:col-span-5 ${
+                    index % 2 === 0 ? "md:col-start-8" : "md:col-start-2 md:order-1"
+                  }`}
+                >
+                  <p className="text-[6rem] font-extrabold leading-none tracking-tighter text-[#F3D9A0] sm:text-[8rem]">
+                    {index + 1}
                   </p>
-
-                  <h3 className="mt-2 text-xl font-black">{title}</h3>
-
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#77717D]">
-                    {description}
+                  <h3 className="-mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                    {step.title}
+                  </h3>
+                  <p className="mt-3 max-w-sm text-base leading-7 text-[#D9CFF0] sm:text-lg">
+                    {step.text}
                   </p>
                 </div>
-              )
-            )}
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <footer className="relative z-10 bg-[#292333] px-5 py-8 text-white sm:px-6 sm:py-10 lg:px-12">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 sm:flex-row">
-          <Link href="/" className="text-xl font-black tracking-tight">
-            champagne<span className="text-[#F07875]">rave</span>
-            <span className="text-[#B9A9E8]">bingo.</span>
+      {/* Closing call to action over a photo */}
+      <section className="relative isolate z-10 overflow-hidden px-5 py-28 text-center sm:py-40">
+        <Image
+          src="/images/cta-bg.jpg"
+          alt=""
+          fill
+          sizes="100vw"
+          className="-z-10 object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-b from-[#24124A] via-[#1B0E38]/75 to-[#1B0E38]/90"
+        />
+        <div className="cta-content mx-auto max-w-3xl">
+          <h2 className="text-5xl font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-7xl">
+            Who had the wildest year?
+          </h2>
+          <p className="mx-auto mt-5 max-w-md text-base text-[#D9CFF0] sm:text-lg">
+            Start a room, send the code and find out tonight.
+          </p>
+          <Link
+            href="/host"
+            onClick={(e) =>
+              burst({ x: e.clientX, y: e.clientY, count: 60, angle: 90, spread: 160, power: 320 })
+            }
+            className={`mt-8 inline-flex items-center gap-2 rounded-full bg-[#FF5A7E] px-10 py-5 text-lg font-bold text-[#1B0E38] transition-transform duration-300 hover:-translate-y-1 hover:bg-[#F3D9A0] ${focusRing}`}
+          >
+            Create a game
+            <ArrowUpRight size={20} />
           </Link>
+        </div>
+      </section>
 
-          <p className="text-center text-xs text-white/50 sm:text-sm">
+      <footer className="relative z-10 border-t border-[#FBF4E6]/10 bg-[#1B0E38] px-5 py-8 sm:px-6 sm:py-10 lg:px-12">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 sm:flex-row">
+          <Link href="/" className={`text-xl font-extrabold tracking-tight ${focusRing}`}>
+            champagneravebingo<span className="text-[#FF5A7E]">.</span>
+          </Link>
+          <p className="text-center text-sm text-[#B7AAD6]">
             Made for memories, laughter and a little friendly competition.
           </p>
-
           <Link
             href="/leaderboard"
-            className="flex items-center gap-2 text-sm font-bold transition-colors hover:text-[#FFD477]"
+            className={`flex items-center gap-2 text-sm font-bold transition-colors hover:text-[#F3D9A0] ${focusRing}`}
           >
             View leaderboard
             <ArrowUpRight size={16} />
