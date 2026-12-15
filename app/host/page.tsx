@@ -1,0 +1,673 @@
+
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import gsap from "gsap";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  CircleHelp,
+  ClipboardList,
+  Crown,
+  PartyPopper,
+  Sparkles,
+  WandSparkles,
+} from "lucide-react";
+
+const TOTAL_SQUARES = 25;
+
+const starterQuestions = [
+  "Went on a spontaneous trip",
+  "Made a new best friend",
+  "Had a secret crush",
+  "Attended a wedding",
+  "Got a new job",
+  "Stayed up until sunrise",
+  "Travelled to a new country",
+  "Had an unforgettable night out",
+  "Started a new hobby",
+  "Met a celebrity",
+  "Went viral online",
+  "Had a major glow-up",
+  "Moved to a new place",
+  "Got a tattoo or piercing",
+  "Went on a blind date",
+  "Made a big purchase",
+  "Learned something unexpected",
+  "Had a crazy adventure",
+  "Reconnected with an old friend",
+  "Went to a concert",
+  "Started a new relationship",
+  "Had an embarrassing moment",
+  "Won something",
+  "Tried something completely new",
+  "Made a memory worth keeping",
+];
+
+const initialQuestions = Array.from(
+  { length: TOTAL_SQUARES },
+  () => ""
+);
+
+type Step = "details" | "questions" | "review";
+
+export default function HostPage() {
+  const [step, setStep] = useState<Step>("details");
+  const [gameTitle, setGameTitle] = useState("");
+  const [questions, setQuestions] = useState(initialQuestions);
+  const [showStarterQuestions, setShowStarterQuestions] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  const completedQuestions = questions.filter(
+    (question) => question.trim().length > 0
+  ).length;
+
+  const progress = (completedQuestions / TOTAL_SQUARES) * 100;
+
+  useEffect(() => {
+    if (!pageRef.current) return;
+
+    const context = gsap.context(() => {
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+
+      if (reduceMotion) return;
+
+      gsap.fromTo(
+        ".host-panel",
+        { opacity: 0, y: 24 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.65,
+          ease: "power3.out",
+        }
+      );
+
+      gsap.fromTo(
+        ".host-cell",
+        { opacity: 0, scale: 0.88 },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.4,
+          stagger: 0.025,
+          delay: 0.15,
+          ease: "back.out(1.5)",
+        }
+      );
+    }, pageRef);
+
+    return () => context.revert();
+  }, [step]);
+
+  const updateQuestion = (index: number, value: string) => {
+    setQuestions((current) =>
+      current.map((question, questionIndex) =>
+        questionIndex === index ? value : question
+      )
+    );
+  };
+
+  const fillStarterQuestions = () => {
+    setQuestions(starterQuestions);
+    setShowStarterQuestions(false);
+  };
+
+  const continueToQuestions = () => {
+    if (!gameTitle.trim()) return;
+    setStep("questions");
+  };
+
+  const continueToReview = () => {
+    if (completedQuestions !== TOTAL_SQUARES) return;
+    setStep("review");
+  };
+
+  const copyQuestions = async () => {
+    const text = questions
+      .map((question, index) => `${index + 1}. ${question}`)
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <main
+      ref={pageRef}
+      className="relative min-h-screen overflow-hidden bg-[#1B0E38] text-[#FBF4E6]"
+    >
+      <div className="pointer-events-none absolute -left-40 top-20 h-80 w-80 rounded-full bg-[#8F6BFF]/10 blur-[100px]" />
+      <div className="pointer-events-none absolute -right-40 top-[35%] h-96 w-96 rounded-full bg-[#FF5A7E]/10 blur-[110px]" />
+      <div className="pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-[#F3D9A0]/5 blur-[100px]" />
+
+      <header className="relative z-20 border-b border-white/10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3D9A0] text-[#1B0E38]">
+              <PartyPopper size={21} />
+            </span>
+            <span className="font-[var(--font-display)] text-xl font-extrabold tracking-tight sm:text-2xl">
+              champagne<span className="text-[#FF5A7E]">rave</span>
+              <span className="text-[#F3D9A0]">bingo.</span>
+            </span>
+          </Link>
+
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-white/70 transition hover:border-[#F3D9A0]/50 hover:text-[#F3D9A0]"
+          >
+            <ArrowLeft size={16} />
+            <span className="hidden sm:inline">Back home</span>
+            <span className="sm:hidden">Home</span>
+          </Link>
+        </div>
+      </header>
+
+      <div className="relative z-10 mx-auto max-w-7xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14 lg:px-12 lg:pt-16">
+        <div className="mx-auto max-w-4xl">
+          <div className="mb-10 flex items-center justify-center gap-3 sm:gap-5">
+            {[
+              { id: "details", number: "01", label: "Game details" },
+              { id: "questions", number: "02", label: "Your questions" },
+              { id: "review", number: "03", label: "Review" },
+            ].map((item, index) => {
+              const active = step === item.id;
+              const completed =
+                (step === "questions" && index === 0) ||
+                (step === "review" && index < 2);
+
+              return (
+                <div key={item.id} className="flex items-center gap-2 sm:gap-5">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition sm:h-10 sm:w-10 ${
+                        active
+                          ? "border-[#F3D9A0] bg-[#F3D9A0] text-[#1B0E38]"
+                          : completed
+                            ? "border-[#FF5A7E] bg-[#FF5A7E] text-white"
+                            : "border-white/20 bg-white/5 text-white/40"
+                      }`}
+                    >
+                      {completed ? <Check size={16} /> : item.number}
+                    </span>
+                    <span
+                      className={`hidden text-xs font-bold sm:block sm:text-sm ${
+                        active
+                          ? "text-[#F3D9A0]"
+                          : completed
+                            ? "text-white/80"
+                            : "text-white/35"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+
+                  {index < 2 && (
+                    <div className="h-px w-5 bg-white/15 sm:w-12" />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {step === "details" && (
+            <section className="host-panel">
+              <div className="mb-9 text-center">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#F3D9A0]/20 bg-[#F3D9A0]/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-[#F3D9A0]">
+                  <Sparkles size={14} />
+                  You're the host
+                </div>
+
+                <h1 className="font-[var(--font-display)] text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+                  Let's set the
+                  <span className="block text-[#FF5A7E]">
+                    party in motion.
+                  </span>
+                </h1>
+
+                <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55 sm:text-base">
+                  Give your game a name, get your questions ready, and bring
+                  everyone together for a year worth remembering.
+                </p>
+              </div>
+
+              <div className="grid gap-7 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+                <div className="rounded-[2rem] border border-white/10 bg-[#24124A]/80 p-6 shadow-2xl shadow-black/20 sm:p-8">
+                  <div className="mb-7 flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FF5A7E]/15 text-[#FF5A7E]">
+                      <Crown size={22} />
+                    </div>
+                    <div>
+                      <h2 className="font-[var(--font-display)] text-xl font-bold">
+                        Game details
+                      </h2>
+                      <p className="text-xs text-white/40">
+                        Start with the basics
+                      </p>
+                    </div>
+                  </div>
+
+                  <label
+                    htmlFor="game-title"
+                    className="mb-2 block text-sm font-bold text-white/80"
+                  >
+                    What's your game called?
+                  </label>
+
+                  <input
+                    id="game-title"
+                    type="text"
+                    maxLength={50}
+                    value={gameTitle}
+                    onChange={(event) => setGameTitle(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") continueToQuestions();
+                    }}
+                    placeholder="e.g. The Great 2026 Rave"
+                    className="w-full rounded-2xl border border-white/10 bg-[#1B0E38] px-5 py-4 text-base text-white outline-none transition placeholder:text-white/25 focus:border-[#F3D9A0]/70 focus:ring-4 focus:ring-[#F3D9A0]/10"
+                  />
+
+                  <div className="mt-2 flex justify-between text-xs text-white/35">
+                    <span>Give your party a memorable name.</span>
+                    <span>{gameTitle.length}/50</span>
+                  </div>
+
+                  <div className="my-7 h-px bg-white/10" />
+
+                  <div className="flex items-start gap-3 rounded-2xl bg-[#F3D9A0]/10 p-4">
+                    <div className="mt-0.5 text-[#F3D9A0]">
+                      <CircleHelp size={19} />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-[#F3D9A0]">
+                        Your bingo board
+                      </p>
+                      <p className="mt-1 text-xs leading-6 text-white/55">
+                        Every player gets a 5 × 5 board with 25 statements.
+                        You'll write the statements in the next step.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={continueToQuestions}
+                    disabled={!gameTitle.trim()}
+                    className="mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-[#F3D9A0] px-6 py-4 font-bold text-[#1B0E38] transition duration-300 hover:-translate-y-1 hover:bg-[#FFE8B5] hover:shadow-lg hover:shadow-[#F3D9A0]/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                  >
+                    Continue to questions
+                    <ArrowRight size={18} />
+                  </button>
+                </div>
+
+                <div className="relative mx-auto w-full max-w-sm">
+                  <div className="absolute -right-3 -top-5 z-10 rotate-12 rounded-full bg-[#FF5A7E] px-4 py-2 text-xs font-black text-white shadow-xl">
+                    25 SQUARES!
+                  </div>
+
+                  <div className="rounded-[2rem] border border-[#F3D9A0]/25 bg-[#F3D9A0] p-4 shadow-2xl shadow-black/30 sm:p-5">
+                    <div className="mb-4 flex items-center justify-between">
+                      <span className="font-[var(--font-display)] text-lg font-extrabold text-[#1B0E38]">
+                        YOUR BINGO CARD
+                      </span>
+                      <Sparkles size={20} className="text-[#FF5A7E]" />
+                    </div>
+
+                    <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                      {Array.from({ length: TOTAL_SQUARES }).map((_, i) => (
+                        <div
+                          key={i}
+                          className="host-cell aspect-square rounded-lg border border-[#1B0E38]/10 bg-[#FBF4E6] shadow-sm"
+                        />
+                      ))}
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#1B0E38]/50">
+                        5 × 5 GRID
+                      </span>
+                      <span className="text-xs font-black text-[#FF5A7E]">
+                        LET THE GAMES BEGIN!
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-white/40">
+                    <Sparkles size={14} className="text-[#F3D9A0]" />
+                    25 equal-sized squares. Endless memories.
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {step === "questions" && (
+            <section className="host-panel">
+              <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                <div>
+                  <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#FF5A7E]/20 bg-[#FF5A7E]/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#FF8CA3]">
+                    <ClipboardList size={14} />
+                    Step two of three
+                  </div>
+
+                  <h1 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight sm:text-5xl">
+                    What went down
+                    <span className="block text-[#FF5A7E]">
+                      this year?
+                    </span>
+                  </h1>
+
+                  <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">
+                    Add the statements your players will find on their bingo
+                    cards. Make them funny, memorable and relatable.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-[#24124A] px-5 py-4 sm:min-w-40">
+                  <p className="text-xs font-bold uppercase tracking-widest text-white/40">
+                    Questions added
+                  </p>
+                  <p className="mt-1 font-[var(--font-display)] text-3xl font-extrabold text-[#F3D9A0]">
+                    {completedQuestions}
+                    <span className="text-lg text-white/35">
+                      /{TOTAL_SQUARES}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="mb-7 rounded-2xl border border-white/10 bg-[#24124A]/70 p-4 sm:p-5">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <span className="text-xs font-bold text-white/65">
+                    Board completion
+                  </span>
+                  <span className="text-xs font-bold text-[#F3D9A0]">
+                    {Math.round(progress)}%
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#FF5A7E] to-[#F3D9A0] transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-bold text-white/80">
+                  Your 25 bingo statements
+                </p>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowStarterQuestions((current) => !current)
+                    }
+                    className="flex items-center gap-2 rounded-full border border-[#8F6BFF]/40 bg-[#8F6BFF]/10 px-4 py-2.5 text-xs font-bold text-[#C7B5FF] transition hover:bg-[#8F6BFF]/20"
+                  >
+                    <WandSparkles size={15} />
+                    Starter ideas
+                    <ChevronRight
+                      size={14}
+                      className={`transition-transform ${
+                        showStarterQuestions ? "rotate-90" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {showStarterQuestions && (
+                    <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-white/10 bg-[#2B1752] p-4 shadow-2xl">
+                      <p className="text-sm font-bold text-white">
+                        Need inspiration?
+                      </p>
+                      <p className="mt-2 text-xs leading-5 text-white/50">
+                        Fill all 25 squares with our sample party statements.
+                        You can edit every one afterward.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={fillStarterQuestions}
+                        className="mt-4 w-full rounded-xl bg-[#8F6BFF] px-3 py-3 text-xs font-bold text-white transition hover:bg-[#A489FF]"
+                      >
+                        Use starter questions
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {questions.map((question, index) => (
+                  <div
+                    key={index}
+                    className={`host-cell group rounded-2xl border p-4 transition duration-200 ${
+                      question.trim()
+                        ? "border-[#F3D9A0]/30 bg-[#F3D9A0]/[0.07]"
+                        : "border-white/10 bg-[#24124A]/60 hover:border-white/25"
+                    }`}
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-xs font-black text-white/60">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {question.trim() && (
+                        <CheckCircle2
+                          size={17}
+                          className="text-[#F3D9A0]"
+                        />
+                      )}
+                    </div>
+
+                    <label
+                      htmlFor={`question-${index}`}
+                      className="mb-2 block text-xs font-bold text-white/50"
+                    >
+                      BINGO STATEMENT {index + 1}
+                    </label>
+
+                    <textarea
+                      id={`question-${index}`}
+                      value={question}
+                      maxLength={100}
+                      rows={2}
+                      onChange={(event) =>
+                        updateQuestion(index, event.target.value)
+                      }
+                      placeholder="Write a fun statement..."
+                      className="min-h-16 w-full resize-none bg-transparent text-sm font-semibold leading-6 text-white outline-none placeholder:font-normal placeholder:text-white/25"
+                    />
+
+                    <div className="mt-2 flex justify-between text-[10px] text-white/25">
+                      <span>{question.trim() ? "Added" : "Waiting for you"}</span>
+                      <span>{question.length}/100</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-8 flex flex-col-reverse justify-between gap-3 border-t border-white/10 pt-6 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setStep("details")}
+                  className="flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-bold text-white/65 transition hover:border-white/40 hover:text-white"
+                >
+                  <ArrowLeft size={17} />
+                  Back
+                </button>
+
+                <button
+                  type="button"
+                  onClick={continueToReview}
+                  disabled={completedQuestions !== TOTAL_SQUARES}
+                  className="flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-7 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                >
+                  Review your game
+                  <ArrowRight size={17} />
+                </button>
+              </div>
+
+              {completedQuestions !== TOTAL_SQUARES && (
+                <p className="mt-4 text-center text-xs text-white/35">
+                  Add {TOTAL_SQUARES - completedQuestions} more statements to
+                  continue.
+                </p>
+              )}
+            </section>
+          )}
+
+          {step === "review" && (
+            <section className="host-panel">
+              <div className="mb-8 text-center">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#F3D9A0]/20 bg-[#F3D9A0]/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#F3D9A0]">
+                  <CheckCircle2 size={15} />
+                  Setup complete
+                </div>
+
+                <h1 className="font-[var(--font-display)] text-4xl font-extrabold tracking-tight sm:text-5xl">
+                  Looking good,
+                  <span className="block text-[#FF5A7E]">party host.</span>
+                </h1>
+
+                <p className="mt-3 text-sm text-white/50">
+                  Here's what you've prepared for your players.
+                </p>
+              </div>
+
+              <div className="rounded-[2rem] border border-white/10 bg-[#24124A]/80 p-5 shadow-2xl sm:p-8">
+                <div className="flex flex-col justify-between gap-5 border-b border-white/10 pb-6 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-white/40">
+                      Your game
+                    </p>
+                    <h2 className="mt-2 font-[var(--font-display)] text-2xl font-extrabold text-[#F3D9A0] sm:text-3xl">
+                      {gameTitle}
+                    </h2>
+                    <p className="mt-2 text-sm text-white/45">
+                      5 × 5 bingo board · 25 statements
+                    </p>
+                  </div>
+
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FF5A7E]/15 text-[#FF5A7E]">
+                    <PartyPopper size={30} />
+                  </div>
+                </div>
+
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {[
+                    { label: "Board size", value: "5 × 5" },
+                    { label: "Statements", value: "25" },
+                    { label: "Status", value: "Ready" },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-2xl bg-white/[0.04] p-4"
+                    >
+                      <p className="text-xs text-white/40">{item.label}</p>
+                      <p className="mt-2 text-xl font-extrabold text-white">
+                        {item.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-8">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h3 className="font-[var(--font-display)] text-lg font-bold">
+                      Your bingo statements
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={copyQuestions}
+                      className="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-white/65 transition hover:border-[#F3D9A0]/50 hover:text-[#F3D9A0]"
+                    >
+                      {copied ? "Copied!" : "Copy all"}
+                    </button>
+                  </div>
+
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {questions.map((question, index) => (
+                      <div
+                        key={index}
+                        className="flex items-start gap-3 rounded-xl bg-white/[0.04] px-4 py-3"
+                      >
+                        <span className="mt-0.5 text-xs font-black text-[#FF5A7E]">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <p className="text-sm leading-5 text-white/75">
+                          {question}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-8 rounded-2xl border border-[#F3D9A0]/20 bg-[#F3D9A0]/[0.07] p-5">
+                  <div className="flex items-start gap-3">
+                    <Sparkles
+                      size={20}
+                      className="mt-0.5 shrink-0 text-[#F3D9A0]"
+                    />
+                    <div>
+                      <p className="font-bold text-[#F3D9A0]">
+                        Your next step: Create your game room
+                      </p>
+                      <p className="mt-2 text-xs leading-6 text-white/55">
+                        Next, we'll connect your setup to Supabase, save your
+                        game, generate a unique room code and create an invite
+                        link you can share with your friends.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setStep("questions")}
+                    className="flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-bold text-white/65 transition hover:border-white/40 hover:text-white"
+                  >
+                    <ArrowLeft size={17} />
+                    Edit questions
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setStep("details")}
+                    className="flex items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-6 py-3.5 text-sm font-extrabold text-[#1B0E38] transition hover:-translate-y-1 hover:bg-[#FFE8B5]"
+                  >
+                    Edit game details
+                    <ArrowRight size={17} />
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          <footer className="mt-12 text-center">
+            <p className="text-xs text-white/25">
+              Made for good memories, questionable decisions and great stories.
+            </p>
+            <p className="mt-2 font-[var(--font-hand)] text-xl text-[#F3D9A0]/60">
+              Let the good times roll.
+            </p>
+          </footer>
+        </div>
+      </div>
+    </main>
+  );
+}
