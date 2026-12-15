@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -130,6 +131,7 @@ type CreatedGame = {
 };
 
 export default function HostPage() {
+  const router = useRouter();
   const [step, setStep] = useState<Step>("details");
   const [gameTitle, setGameTitle] = useState("");
   const [boardSize, setBoardSize] = useState(5);
@@ -570,6 +572,7 @@ export default function HostPage() {
       hostConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.3);
       setCreatedGame(result.game);
       setStep("created");
+      router.push(`/host/${result.game.roomCode}`);
     } catch (error) {
       setCreationError(
         error instanceof Error

@@ -131,6 +131,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // The multiplayer migration is applied separately after schema review.
+    // Keep creation working against the pre-migration schema if this table is absent.
+    const { error: publicStateError } = await supabase
+      .from("game_public_state")
+      .upsert({ game_id: game.id, status: game.status, updated_at: new Date().toISOString() });
+    if (publicStateError) {
+      console.warn("Multiplayer state was not initialized; apply the reviewed migration to enable multiplayer.");
+    }
+
     const response = NextResponse.json(
       {
         success: true,
