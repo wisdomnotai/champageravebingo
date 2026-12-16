@@ -170,20 +170,19 @@ alter table public.player_sessions enable row level security;
 alter table public.player_board_squares enable row level security;
 alter table public.player_scores enable row level security;
 
--- DRAFT SECURITY LIMITATION: these policies expose these rows across every room.
--- Do not deploy as-is. Replace with room-scoped authorization before production.
--- Browser-readable tables exclude host credentials, player sessions, and board answers.
-create policy "public can read game status" on public.game_public_state
-  for select to anon, authenticated using (true);
-create policy "public can read roster" on public.players
-  for select to anon, authenticated using (true);
-create policy "public can read leaderboard" on public.player_scores
-  for select to anon, authenticated using (true);
+-- Keep multiplayer tables inaccessible to browser roles.
+-- All reads and writes go through the server using the Supabase service-role client.
+drop policy if exists "public can read game status" on public.game_public_state;
+drop policy if exists "public can read roster" on public.players;
+drop policy if exists "public can read leaderboard" on public.player_scores;
 
--- Explicitly no browser write/read grants for credential or per-player board tables.
-revoke all on public.game_public_state, public.host_recovery, public.players, public.player_sessions,
-  public.player_board_squares, public.player_scores from anon, authenticated;
-grant select on public.game_public_state, public.players, public.player_scores to anon, authenticated;
+revoke all on public.game_public_state,
+  public.host_recovery,
+  public.players,
+  public.player_sessions,
+  public.player_board_squares,
+  public.player_scores
+from public, anon, authenticated;
 
 -- Registration locks the game row, enforces capacity/status/name uniqueness, and creates a randomized board atomically.
 create or replace function public.crb_register_player(
@@ -328,19 +327,59 @@ begin
 end $$;
 
 create or replace function public.crb_start_game(p_game_id uuid)
-returns void language plpgsql security definer set search_path = '' as $$
-declare v_count integer; v_minimum integer; v_status text;
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+  v_minimum integer;
+  v_status text;
 begin
-  perform 1 from public.games g where g.id = p_game_id for update;
-  if not found then raise exception 'ROOM_NOT_FOUND'; end if;
-  select s.minimum_players, s.status into v_minimum, v_status
-    from public.game_public_state s where s.game_id = p_game_id for update;
-  if not found then raise exception 'ROOM_STATE_MISSING'; end if;
-  select count(*) into v_count from public.players p where p.game_id = p_game_id and p.status = 'active';
-  if v_count < v_minimum then raise exception 'NOT_ENOUGH_PLAYERS'; end if;
-  if v_status <> 'waiting' then raise exception 'GAME_NOT_WAITING'; end if;
-  update public.game_public_state set status = 'in_progress', updated_at = now() where game_id = p_game_id;
-end $$;
+  perform 1
+  from public.games g
+  where g.id = p_game_id
+  for update;
+
+  if not found then
+    raise exception 'ROOM_NOT_FOUND';
+  end if;
+
+  select s.minimum_players, s.status
+  into v_minimum, v_status
+  from public.game_public_state s
+  where s.game_id = p_game_id
+  for update;
+
+  if not found then
+    raise exception 'ROOM_STATE_MISSING';
+  end if;
+
+  select count(*)
+  into v_count
+  from public.players p
+  where p.game_id = p_game_id
+    and p.status = 'active';
+
+  if v_count < v_minimum then
+    raise exception 'NOT_ENOUGH_PLAYERS';
+  end if;
+
+  if v_status <> 'waiting' then
+    raise exception 'GAME_NOT_WAITING';
+  end if;
+
+  update public.game_public_state
+  set status = 'in_progress',
+      updated_at = now()
+  where game_id = p_game_id;
+
+  update public.games
+  set status = 'in_progress'
+  where id = p_game_id;
+end;
+$$;
 
 create or replace function public.crb_remove_player(p_game_id uuid, p_player_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -357,14 +396,43 @@ begin
 end $$;
 
 create or replace function public.crb_complete_game(p_game_id uuid)
-returns void language plpgsql security definer set search_path = '' as $$
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
 begin
-  perform 1 from public.games where id = p_game_id for update;
-  if not found then raise exception 'ROOM_NOT_FOUND'; end if;
-  update public.game_public_state set status = 'completed', updated_at = now()
-    where game_id = p_game_id and status = 'in_progress';
-  if not found then raise exception 'GAME_NOT_IN_PROGRESS'; end if;
-end $$;
+  perform 1
+  from public.games g
+  where g.id = p_game_id
+  for update;
+
+  if not found then
+    raise exception 'ROOM_NOT_FOUND';
+  end if;
+
+  select s.status
+  into v_status
+  from public.game_public_state s
+  where s.game_id = p_game_id
+  for update;
+
+  if not found or v_status <> 'in_progress' then
+    raise exception 'GAME_NOT_IN_PROGRESS';
+  end if;
+
+  update public.game_public_state
+  set status = 'completed',
+      updated_at = now()
+  where game_id = p_game_id;
+
+  update public.games
+  set status = 'completed'
+  where id = p_game_id;
+end;
+$$;
 
 create or replace function public.crb_recover_host(
   p_game_id uuid,
@@ -407,22 +475,52 @@ grant execute on function public.crb_remove_player(uuid, uuid) to service_role;
 grant execute on function public.crb_complete_game(uuid) to service_role;
 grant execute on function public.crb_recover_host(uuid, text, text, text) to service_role;
 
--- Add only safe realtime-readable tables. No host hashes, player sessions, or boards are published.
-do $$
+-- Broadcast only a minimal room-change notification.
+-- Never broadcast player records, scores, questions, board contents, or credentials.
+create or replace function public.crb_broadcast_room_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_game_id uuid;
 begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'game_public_state') then
-      execute 'alter publication supabase_realtime add table public.game_public_state';
-    end if;
-    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'players') then
-      execute 'alter publication supabase_realtime add table public.players';
-    end if;
-    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'player_scores') then
-      execute 'alter publication supabase_realtime add table public.player_scores';
-    end if;
+  if TG_OP = 'DELETE' then
+    v_game_id := (to_jsonb(OLD) ->> 'game_id')::uuid;
   else
-    raise notice 'supabase_realtime publication absent; add the three safe tables after Supabase Realtime is configured';
+    v_game_id := (to_jsonb(NEW) ->> 'game_id')::uuid;
   end if;
-end $$;
+
+  if v_game_id is not null then
+    perform realtime.send(
+      jsonb_build_object('changed', true),
+      'room_changed',
+      'crb-room:' || v_game_id::text,
+      false
+    );
+  end if;
+
+  return null;
+end;
+$$;
+
+drop trigger if exists crb_players_broadcast on public.players;
+create trigger crb_players_broadcast
+after insert or update or delete on public.players
+for each row execute function public.crb_broadcast_room_change();
+
+drop trigger if exists crb_scores_broadcast on public.player_scores;
+create trigger crb_scores_broadcast
+after insert or update or delete on public.player_scores
+for each row execute function public.crb_broadcast_room_change();
+
+drop trigger if exists crb_game_state_broadcast on public.game_public_state;
+create trigger crb_game_state_broadcast
+after insert or update or delete on public.game_public_state
+for each row execute function public.crb_broadcast_room_change();
+
+revoke all on function public.crb_broadcast_room_change()
+from public, anon, authenticated;
 
 commit;

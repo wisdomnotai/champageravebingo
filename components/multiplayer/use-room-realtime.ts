@@ -12,26 +12,56 @@ export function useRoomRealtime(gameId: string | null, onChange: () => void) {
   }, [onChange]);
 
   useEffect(() => {
-    if (!gameId) return;
+    if (!gameId) {
+      setConnected(false);
+      return;
+    }
+
     const supabase = createClient();
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    let isActive = true;
+
     const refresh = () => {
-      if (refreshTimer) clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(() => onChangeRef.current(), 80);
+      if (refreshTimer) {
+        clearTimeout(refreshTimer);
+      }
+
+      refreshTimer = setTimeout(() => {
+        if (isActive) {
+          onChangeRef.current();
+        }
+      }, 80);
     };
 
     const channel = supabase
-      .channel(`crb-room:${gameId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `game_id=eq.${gameId}` }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "player_scores", filter: `game_id=eq.${gameId}` }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_public_state", filter: `game_id=eq.${gameId}` }, refresh)
+      .channel(`crb-room:${gameId}`, {
+        config: {
+          broadcast: {
+            self: false,
+          },
+        },
+      })
+      .on("broadcast", { event: "room_changed" }, () => {
+        refresh();
+      })
       .subscribe((status) => {
-        setConnected(status === "SUBSCRIBED");
-        if (status === "SUBSCRIBED") refresh();
+        if (!isActive) return;
+
+        const isConnected = status === "SUBSCRIBED";
+        setConnected(isConnected);
+
+        if (isConnected) {
+          refresh();
+        }
       });
 
     return () => {
-      if (refreshTimer) clearTimeout(refreshTimer);
+      isActive = false;
+
+      if (refreshTimer) {
+        clearTimeout(refreshTimer);
+      }
+
       setConnected(false);
       void supabase.removeChannel(channel);
     };
@@ -39,8 +69,14 @@ export function useRoomRealtime(gameId: string | null, onChange: () => void) {
 
   useEffect(() => {
     if (!gameId || connected) return;
-    const timer = window.setInterval(() => onChangeRef.current(), 15_000);
-    return () => window.clearInterval(timer);
+
+    const timer = window.setInterval(() => {
+      onChangeRef.current();
+    }, 15_000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
   }, [gameId, connected]);
 
   return connected;
