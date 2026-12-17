@@ -4,11 +4,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { animate, stagger } from "animejs";
-import { ArrowUpRight, Menu, Plus, Star, X } from "lucide-react";
+import { Dices, Flame, Gamepad2, Hash, Menu, Play, Plus, Share2, Ticket, Trophy, Users, X, Zap } from "lucide-react";
 import {
-  useMotion, drop, riseOnScroll, burstFromElement, partyPoppers,
+  useMotion, drop, riseOnScroll, burstFromElement,
   prefersReducedMotion, CONFETTI_COLORS,
 } from "./lib/motion";
 import { Arcade, Intro } from "../components/arcade";
@@ -16,6 +15,7 @@ import { Arcade, Intro } from "../components/arcade";
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D9A0]";
 const pill = `inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 font-bold transition-colors ${focus}`;
 const hand = "font-[family-name:var(--font-hand)]";
+const MAX_PLAYERS = 8;
 
 const headline = [
   { text: "Your room.", color: "text-[#FBF4E6]" },
@@ -24,9 +24,22 @@ const headline = [
 ];
 
 const steps = [
-  { title: "Create a room", text: "Pick a game and get your room code.", src: "/images/step-host.jpg", caption: "you’re the host", rotate: -3 },
-  { title: "Invite your friends", text: "Share the link. They join from any phone.", src: "/images/step-relive.jpg", caption: "get in here", rotate: 3 },
-  { title: "Play and win", text: "Play live together and crown a winner.", src: "/images/step-win.jpg", caption: "winner winner", rotate: -2 },
+  { title: "Create a room", text: "Pick a game and get your room code.", src: "/images/step-host.jpg", caption: "you’re the host", rotate: -3, Icon: Gamepad2 },
+  { title: "Invite your friends", text: "Share the link. They join from any phone.", src: "/images/step-relive.jpg", caption: "get in here", rotate: 3, Icon: Share2 },
+  { title: "Play and win", text: "Play live together and crown a winner.", src: "/images/step-win.jpg", caption: "winner winner", rotate: -2, Icon: Trophy },
+];
+
+const links = [
+  { label: "Leaderboard", href: "/leaderboard", Icon: Trophy },
+  { label: "Join a game", href: "/join", Icon: Users },
+  { label: "Host a game", href: "/host", Icon: Gamepad2 },
+];
+
+const marqueeGames = [
+  { label: "Bingo", Icon: Hash },
+  { label: "Raffle draw", Icon: Ticket },
+  { label: "Quiz battle", Icon: Zap },
+  { label: "Truth or dare", Icon: Flame },
 ];
 
 function Polaroid({ src, caption, sizes }: { src: string; caption: string; sizes: string }) {
@@ -49,22 +62,20 @@ export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const winnerRef = useRef<HTMLParagraphElement>(null);
   const spin = useRef<gsap.core.Tween | null>(null);
-  const energy = useRef(0); // the draw button kicks the 3D scene
+  const energy = useRef(0); // the draw button gives the 3D scene a gentle nudge
 
   const scope = useMotion<HTMLElement>(() => {
+    // Intro curtain is ~1.5s, so the hero waits about 1.1s
     gsap.fromTo(".ch",
-      { yPercent: 120, rotationX: -90, autoAlpha: 0 },
-      { yPercent: 0, rotationX: 0, autoAlpha: 1, duration: 0.9, stagger: 0.025, delay: 1.5, ease: "back.out(1.7)" });
+      { yPercent: 100, autoAlpha: 0 },
+      { yPercent: 0, autoAlpha: 1, duration: 0.6, stagger: 0.015, delay: 1.1, ease: "power3.out" });
     gsap.utils.toArray<HTMLElement>(".hero-polaroid").forEach((el, i) =>
-      drop(el, Number(el.dataset.rotate), { delay: 2 + i * 0.15 }));
-    gsap.fromTo(".draw-card", { y: 80, scale: 0.85, autoAlpha: 0 },
-      { y: 0, scale: 1, autoAlpha: 1, duration: 1, delay: 1.9, ease: "back.out(1.5)" });
+      drop(el, Number(el.dataset.rotate), { delay: 1.4 + i * 0.1 }));
+    gsap.fromTo(".draw-card", { y: 40, scale: 0.95, autoAlpha: 0 },
+      { y: 0, scale: 1, autoAlpha: 1, duration: 0.7, delay: 1.3, ease: "power3.out" });
 
-    // Marquee leans with scroll speed
-    gsap.to(".marquee", { xPercent: -50, duration: 24, ease: "none", repeat: -1 });
-    const skew = gsap.quickTo(".marquee", "skewX", { duration: 0.4 });
-    ScrollTrigger.create({ onUpdate: (s) => skew(gsap.utils.clamp(-18, 18, s.getVelocity() / -100)) });
-    ScrollTrigger.addEventListener("scrollEnd", () => skew(0));
+    // Calm, slow marquee (no scroll-skew)
+    gsap.to(".marquee", { xPercent: -50, duration: 40, ease: "none", repeat: -1 });
 
     gsap.utils.toArray<HTMLElement>(".step").forEach((step) => {
       const photo = step.querySelector<HTMLElement>(".step-photo")!;
@@ -75,7 +86,7 @@ export default function Home() {
     riseOnScroll(".cta > *", ".cta");
   });
 
-  // Three.js: tumbling party pieces behind the hero, loaded after the page
+  // Three.js: a light scatter of game pieces (balls, dice, chips) drifting behind the hero
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || prefersReducedMotion()) return;
@@ -90,27 +101,35 @@ export default function Home() {
       } catch {
         return; // no WebGL: the page still works without the 3D layer
       }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
       camera.position.z = 14;
       scene.add(new THREE.AmbientLight(0xffffff, 1.4));
-      const light = new THREE.DirectionalLight(0xffffff, 2.5);
+      const light = new THREE.DirectionalLight(0xffffff, 2.2);
       light.position.set(4, 6, 8);
       scene.add(light);
 
-      const count = window.innerWidth < 640 ? 45 : 90;
-      const geometry = new THREE.TorusGeometry(0.22, 0.1, 10, 24);
-      const material = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.4 });
-      const mesh = new THREE.InstancedMesh(geometry, material, count);
-      const pieces = Array.from({ length: count }, (_, i) => {
-        mesh.setColorAt(i, new THREE.Color(CONFETTI_COLORS[i % CONFETTI_COLORS.length]));
-        return {
-          x: gsap.utils.random(-12, 12), y: gsap.utils.random(-10, 10), z: gsap.utils.random(-8, 3),
-          speed: gsap.utils.random(0.3, 1), size: gsap.utils.random(0.5, 1.4),
-        };
+      const small = window.innerWidth < 640;
+      const material = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3, transparent: true, opacity: 0.85 });
+      const shapes = [
+        { geometry: new THREE.SphereGeometry(0.28, 16, 12), count: small ? 6 : 12 }, // bingo balls
+        { geometry: new THREE.BoxGeometry(0.42, 0.42, 0.42), count: small ? 5 : 10 }, // dice
+        { geometry: new THREE.TorusGeometry(0.22, 0.09, 10, 20), count: small ? 6 : 12 }, // chips
+      ];
+      const layers = shapes.map(({ geometry, count }, s) => {
+        const mesh = new THREE.InstancedMesh(geometry, material, count);
+        const pieces = Array.from({ length: count }, (_, i) => {
+          mesh.setColorAt(i, new THREE.Color(CONFETTI_COLORS[(i + s) % CONFETTI_COLORS.length]));
+          return {
+            x: gsap.utils.random(-12, 12), y: gsap.utils.random(-10, 10), z: gsap.utils.random(-8, 3),
+            speed: gsap.utils.random(0.15, 0.5), size: gsap.utils.random(0.6, 1.3),
+          };
+        });
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        scene.add(mesh);
+        return { mesh, geometry, pieces };
       });
-      scene.add(mesh);
 
       const resize = () => {
         const { clientWidth: w, clientHeight: h } = canvas;
@@ -131,17 +150,19 @@ export default function Home() {
       const render = (now: number) => {
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
-        energy.current *= 0.97;
-        t += dt * (1 + energy.current * 8);
-        pieces.forEach((p, i) => {
-          dummy.position.set(p.x + Math.sin(t * p.speed + i), ((p.y + t * p.speed + 10) % 20) - 10, p.z);
-          dummy.rotation.set(t * p.speed + i, t * p.speed * 1.4, i);
-          dummy.scale.setScalar(p.size);
-          dummy.updateMatrix();
-          mesh.setMatrixAt(i, dummy.matrix);
+        energy.current *= 0.95;
+        t += dt * (0.6 + energy.current * 3);
+        layers.forEach(({ mesh, pieces }) => {
+          pieces.forEach((p, i) => {
+            dummy.position.set(p.x + Math.sin(t * p.speed + i), ((p.y + t * p.speed + 10) % 20) - 10, p.z);
+            dummy.rotation.set(t * p.speed + i, t * p.speed * 1.2, i);
+            dummy.scale.setScalar(p.size);
+            dummy.updateMatrix();
+            mesh.setMatrixAt(i, dummy.matrix);
+          });
+          mesh.instanceMatrix.needsUpdate = true;
         });
-        mesh.instanceMatrix.needsUpdate = true;
-        camera.position.x += (px * 4 - camera.position.x) * 0.04;
+        camera.position.x += (px * 2 - camera.position.x) * 0.03;
         camera.lookAt(0, 0, 0);
         renderer.render(scene, camera);
       };
@@ -155,9 +176,8 @@ export default function Home() {
         observer.disconnect();
         visible.disconnect();
         window.removeEventListener("pointermove", onMove);
-        geometry.dispose();
+        layers.forEach(({ mesh, geometry }) => { geometry.dispose(); mesh.dispose(); });
         material.dispose();
-        mesh.dispose();
         renderer.dispose();
       };
     });
@@ -170,52 +190,59 @@ export default function Home() {
   const addName = (e: FormEvent) => {
     e.preventDefault();
     const name = draft.trim();
-    if (!name || drawing || names.includes(name) || names.length >= 8) return;
+    if (!name || drawing || names.includes(name) || names.length >= MAX_PLAYERS) return;
     setNames([...names, name]);
     setDraft("");
     if (!prefersReducedMotion())
-      requestAnimationFrame(() => animate(".chip:last-child", { scale: [0, 1], ease: "outElastic(1, .5)", duration: 700 }));
+      requestAnimationFrame(() => animate(".chip:last-child", { scale: [0.6, 1], ease: "outBack", duration: 350 }));
+  };
+
+  const removeName = (name: string) => {
+    if (drawing) return;
+    setNames(names.filter((n) => n !== name));
+    if (shown === name) setShown("Who wins?");
   };
 
   // Demo only. Real draws will be picked on the server.
   const draw = () => {
+    if (names.length < 2) return;
     const win = Math.floor(Math.random() * names.length);
     const finish = () => {
       setShown(names[win]);
       setDrawing(false);
       if (winnerRef.current) {
         if (!prefersReducedMotion())
-          animate(winnerRef.current, { scale: [1.7, 1], rotate: [-8, 0], ease: "outElastic(1, .4)", duration: 900 });
-        burstFromElement(winnerRef.current, 50);
-        partyPoppers();
+          animate(winnerRef.current, { scale: [1.3, 1], ease: "outBack", duration: 500 });
+        burstFromElement(winnerRef.current, 30);
       }
     };
     if (prefersReducedMotion()) return finish();
     setDrawing(true);
     energy.current = 1;
-    animate(".chip", { translateY: [0, -10, 0], delay: stagger(60), duration: 450 });
+    animate(".chip", { translateY: [0, -6, 0], delay: stagger(40), duration: 300 });
     const reel = { i: 0 };
     spin.current = gsap.to(reel, {
-      i: names.length * 6 + win,
-      duration: 3,
-      ease: "power4.out",
+      i: names.length * 4 + win,
+      duration: 2.2,
+      ease: "power3.out",
       onUpdate: () => setShown(names[Math.floor(reel.i) % names.length]),
       onComplete: finish,
     });
   };
 
-  const links = [["Leaderboard", "/leaderboard"], ["Join a game", "/join"], ["Host a game", "/host"]];
-
   return (
     <main ref={scope} className="min-h-screen overflow-x-clip bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]">
       <Intro />
       <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-        <Link href="/" className={`text-2xl font-extrabold tracking-tight ${focus}`}>
-          zumagames<span className="text-[#FF5A7E]">.</span>
+        <Link href="/" className={`flex items-center gap-2 text-2xl font-extrabold tracking-tight ${focus}`}>
+          <Dices size={26} className="text-[#FF5A7E]" aria-hidden="true" />
+          <span>pingogames<span className="text-[#FF5A7E]">.</span></span>
         </Link>
         <div className="hidden gap-8 text-sm font-bold md:flex">
-          {links.map(([label, href]) => (
-            <Link key={href} href={href} className={`hover:text-[#F3D9A0] ${focus}`}>{label}</Link>
+          {links.map(({ label, href, Icon }) => (
+            <Link key={href} href={href} className={`inline-flex items-center gap-2 hover:text-[#F3D9A0] ${focus}`}>
+              <Icon size={16} aria-hidden="true" />{label}
+            </Link>
           ))}
         </div>
         <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Menu"
@@ -224,21 +251,23 @@ export default function Home() {
         </button>
         {menu && (
           <div className="absolute inset-x-5 top-full flex flex-col rounded-2xl bg-[#24124A] p-3 shadow-2xl md:hidden">
-            {links.map(([label, href]) => (
-              <Link key={href} href={href} className={`rounded-xl px-4 py-4 font-bold ${focus}`}>{label}</Link>
+            {links.map(({ label, href, Icon }) => (
+              <Link key={href} href={href} className={`flex items-center gap-3 rounded-xl px-4 py-4 font-bold ${focus}`}>
+                <Icon size={18} className="text-[#F3D9A0]" aria-hidden="true" />{label}
+              </Link>
             ))}
           </div>
         )}
       </nav>
 
       <section className="relative">
-        <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-70" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-5 pb-24 pt-8 lg:grid-cols-2 lg:pt-16">
           <div>
             <h1 aria-label="Your room. Your people. Your game."
               className="text-[clamp(3rem,12vw,6rem)] font-extrabold leading-[0.95] tracking-[-0.04em] lg:text-[clamp(3.5rem,6vw,6rem)]">
               {headline.map((line) => (
-                <span key={line.text} aria-hidden="true" className={`block [perspective:600px] ${line.color}`}>
+                <span key={line.text} aria-hidden="true" className={`block overflow-hidden pb-1 ${line.color}`}>
                   {line.text.split("").map((c, i) => (
                     <span key={i} className="ch inline-block whitespace-pre">{c}</span>
                   ))}
@@ -249,8 +278,12 @@ export default function Home() {
               Bingo, raffle draws, quiz battles and truth or dare. Invite your friends and play from your phones.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/host" className={`${pill} bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0]`}>Host a game</Link>
-              <Link href="/join" className={`${pill} border-2 border-white/25 hover:border-[#F3D9A0]`}>Join your friends</Link>
+              <Link href="/host" className={`${pill} bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0]`}>
+                <Gamepad2 size={20} aria-hidden="true" />Host a game
+              </Link>
+              <Link href="/join" className={`${pill} border-2 border-white/25 hover:border-[#F3D9A0]`}>
+                <Users size={20} aria-hidden="true" />Join your friends
+              </Link>
             </div>
           </div>
 
@@ -263,27 +296,39 @@ export default function Home() {
             </div>
 
             <div className="draw-card relative mt-16 bg-[#FBF4E6] p-5 text-[#1B0E38] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)]">
-              <h2 className="text-2xl font-extrabold">Try a raffle draw</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-2xl font-extrabold">
+                  <Ticket size={24} className="text-[#FF5A7E]" aria-hidden="true" />Try a raffle draw
+                </h2>
+                <span className="text-sm font-bold text-[#1B0E38]/60">{names.length}/{MAX_PLAYERS}</span>
+              </div>
               <div className="my-4 flex h-28 items-center justify-center overflow-hidden border-y-2 border-dashed border-[#1B0E38]/25">
-                <p ref={winnerRef} className="max-w-full truncate text-4xl font-extrabold text-[#FF5A7E]">{shown}</p>
+                <p ref={winnerRef} aria-live="polite" className="max-w-full truncate text-4xl font-extrabold text-[#FF5A7E]">{shown}</p>
               </div>
               <ul className="flex flex-wrap gap-2">
                 {names.map((n) => (
-                  <li key={n} className="chip max-w-full truncate rounded-full bg-[#F3D9A0] px-3 py-1 text-sm font-bold">{n}</li>
+                  <li key={n} className="chip flex max-w-full items-center gap-1 rounded-full bg-[#F3D9A0] py-1 pl-3 pr-1 text-sm font-bold">
+                    <span className="truncate">{n}</span>
+                    <button type="button" onClick={() => removeName(n)} disabled={drawing} aria-label={`Remove ${n}`}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full hover:bg-[#1B0E38]/15 disabled:opacity-40 ${focus}`}>
+                      <X size={12} aria-hidden="true" />
+                    </button>
+                  </li>
                 ))}
               </ul>
               <form onSubmit={addName} className="mt-3 flex gap-2">
                 <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={14}
                   aria-label="Add a name" placeholder="Add a friend"
                   className={`min-w-0 flex-1 rounded-full border-2 border-[#1B0E38]/20 bg-transparent px-4 text-base ${focus}`} />
-                <button type="submit" aria-label="Add name"
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1B0E38] text-[#FBF4E6]">
+                <button type="submit" aria-label="Add name" disabled={names.length >= MAX_PLAYERS || drawing}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1B0E38] text-[#FBF4E6] disabled:opacity-40">
                   <Plus size={20} />
                 </button>
               </form>
-              <button type="button" onClick={draw} disabled={drawing}
+              <button type="button" onClick={draw} disabled={drawing || names.length < 2}
                 className={`${pill} mt-3 w-full bg-[#8F6BFF] disabled:opacity-60`}>
-                {drawing ? "Drawing…" : "Draw a winner"}
+                <Dices size={20} aria-hidden="true" />
+                {drawing ? "Drawing…" : names.length < 2 ? "Add at least 2 players" : "Draw a winner"}
               </button>
             </div>
           </div>
@@ -294,8 +339,10 @@ export default function Home() {
         <div className="marquee flex w-max whitespace-nowrap">
           {[0, 1].map((k) => (
             <span key={k} className="flex items-center gap-8 pr-8 text-2xl font-extrabold">
-              {["Bingo", "Raffle draw", "Quiz battle", "Truth or dare"].map((w) => (
-                <span key={w} className="flex items-center gap-8">{w}<Star size={18} fill="#FF5A7E" strokeWidth={0} /></span>
+              {marqueeGames.map(({ label, Icon }) => (
+                <span key={label} className="flex items-center gap-3">
+                  <Icon size={22} className="text-[#FF5A7E]" strokeWidth={2.5} />{label}
+                </span>
               ))}
             </span>
           ))}
@@ -306,14 +353,17 @@ export default function Home() {
 
       <section className="bg-[#24124A] px-5 py-24">
         <ol className="mx-auto grid max-w-6xl gap-20 md:grid-cols-3 md:gap-10">
-          {steps.map((step, i) => (
-            <li key={step.title} className="step text-center">
-              <div className="step-photo mx-auto max-w-[17rem]" data-rotate={step.rotate}>
-                <Polaroid src={step.src} caption={step.caption} sizes="272px" />
+          {steps.map(({ title, text, src, caption, rotate, Icon }, i) => (
+            <li key={title} className="step text-center">
+              <div className="step-photo mx-auto max-w-[17rem]" data-rotate={rotate}>
+                <Polaroid src={src} caption={caption} sizes="272px" />
               </div>
               <div className="step-text mt-8">
-                <h3 className="text-3xl font-extrabold">{i + 1}. {step.title}</h3>
-                <p className="mt-2 text-[#D9CFF0]">{step.text}</p>
+                <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#F3D9A0] text-[#1B0E38]">
+                  <Icon size={22} aria-hidden="true" />
+                </span>
+                <h3 className="text-3xl font-extrabold">{i + 1}. {title}</h3>
+                <p className="mt-2 text-[#D9CFF0]">{text}</p>
               </div>
             </li>
           ))}
@@ -326,14 +376,14 @@ export default function Home() {
           <h2 className="text-[clamp(2.75rem,10vw,5rem)] font-extrabold leading-none tracking-tight">Who’s winning tonight?</h2>
           <div className="mt-8">
             <Link href="/host" className={`${pill} bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0]`}>
-              Create a room <ArrowUpRight size={20} />
+              Create a room <Play size={18} fill="currentColor" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </section>
 
       <footer className="border-t border-white/10 px-5 py-8 text-center text-sm text-[#B7AAD6]">
-        zumagames. Made for laughter and friendly competition.
+        pingogames. Made for laughter and friendly competition.
       </footer>
     </main>
   );
