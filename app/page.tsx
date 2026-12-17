@@ -11,6 +11,7 @@ import {
   useMotion, drop, riseOnScroll, burstFromElement, partyPoppers,
   prefersReducedMotion, CONFETTI_COLORS,
 } from "./lib/motion";
+import { Arcade, Intro } from "../components/arcade";
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D9A0]";
 const pill = `inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 font-bold transition-colors ${focus}`;
@@ -20,12 +21,6 @@ const headline = [
   { text: "Your room.", color: "text-[#FBF4E6]" },
   { text: "Your people.", color: "text-[#F3D9A0]" },
   { text: "Your game.", color: "text-[#FF5A7E]" },
-];
-
-const games = [
-  { name: "Raffle draw", text: "Add your people, hit draw and watch the names fly until one lucky winner lands.", tag: "Pick a winner", bg: "bg-[#FF5A7E] text-[#1B0E38]" },
-  { name: "Quiz night", text: "Everyone answers on their own phone. Fast and correct answers climb the board.", tag: "Battle for points", bg: "bg-[#F3D9A0] text-[#1B0E38]" },
-  { name: "AI quiz master", text: "Type any topic and get a fresh set of questions made for your crowd.", tag: "Coming soon", bg: "bg-[#8F6BFF] text-[#1B0E38]" },
 ];
 
 const steps = [
@@ -59,26 +54,17 @@ export default function Home() {
   const scope = useMotion<HTMLElement>(() => {
     gsap.fromTo(".ch",
       { yPercent: 120, rotationX: -90, autoAlpha: 0 },
-      { yPercent: 0, rotationX: 0, autoAlpha: 1, duration: 0.9, stagger: 0.025, ease: "back.out(1.7)" });
+      { yPercent: 0, rotationX: 0, autoAlpha: 1, duration: 0.9, stagger: 0.025, delay: 1.5, ease: "back.out(1.7)" });
     gsap.utils.toArray<HTMLElement>(".hero-polaroid").forEach((el, i) =>
-      drop(el, Number(el.dataset.rotate), { delay: 0.5 + i * 0.15 }));
+      drop(el, Number(el.dataset.rotate), { delay: 2 + i * 0.15 }));
     gsap.fromTo(".draw-card", { y: 80, scale: 0.85, autoAlpha: 0 },
-      { y: 0, scale: 1, autoAlpha: 1, duration: 1, delay: 0.4, ease: "back.out(1.5)" });
+      { y: 0, scale: 1, autoAlpha: 1, duration: 1, delay: 1.9, ease: "back.out(1.5)" });
 
     // Marquee leans with scroll speed
     gsap.to(".marquee", { xPercent: -50, duration: 24, ease: "none", repeat: -1 });
     const skew = gsap.quickTo(".marquee", "skewX", { duration: 0.4 });
     ScrollTrigger.create({ onUpdate: (s) => skew(gsap.utils.clamp(-18, 18, s.getVelocity() / -100)) });
     ScrollTrigger.addEventListener("scrollEnd", () => skew(0));
-
-    // Game cards stack, the one underneath sinks back
-    const items = gsap.utils.toArray<HTMLElement>(".game");
-    items.slice(0, -1).forEach((item, i) => {
-      gsap.to(item.firstElementChild, {
-        scale: 0.9, rotation: i % 2 ? 3 : -3, ease: "none",
-        scrollTrigger: { trigger: items[i + 1], start: "top bottom", end: "top 25%", scrub: true },
-      });
-    });
 
     gsap.utils.toArray<HTMLElement>(".step").forEach((step) => {
       const photo = step.querySelector<HTMLElement>(".step-photo")!;
@@ -222,6 +208,7 @@ export default function Home() {
 
   return (
     <main ref={scope} className="min-h-screen overflow-x-clip bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]">
+      <Intro />
       <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
         <Link href="/" className={`text-2xl font-extrabold tracking-tight ${focus}`}>
           zumagames<span className="text-[#FF5A7E]">.</span>
@@ -259,7 +246,7 @@ export default function Home() {
               ))}
             </h1>
             <p className="mt-6 max-w-md text-lg leading-8 text-[#D9CFF0]">
-              Host raffle draws and quizzes, invite your friends and play live from your phones.
+              Bingo, raffle draws, quiz battles and truth or dare. Invite your friends and play from your phones.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/host" className={`${pill} bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0]`}>Host a game</Link>
@@ -307,7 +294,7 @@ export default function Home() {
         <div className="marquee flex w-max whitespace-nowrap">
           {[0, 1].map((k) => (
             <span key={k} className="flex items-center gap-8 pr-8 text-2xl font-extrabold">
-              {["Raffle draws", "Quiz nights", "Invite friends", "Win together"].map((w) => (
+              {["Bingo", "Raffle draw", "Quiz battle", "Truth or dare"].map((w) => (
                 <span key={w} className="flex items-center gap-8">{w}<Star size={18} fill="#FF5A7E" strokeWidth={0} /></span>
               ))}
             </span>
@@ -315,22 +302,7 @@ export default function Home() {
         </div>
       </div>
 
-      <section className="mx-auto max-w-3xl px-5 py-24">
-        <h2 className="text-5xl font-extrabold tracking-tight">Pick your party</h2>
-        <ul className="mt-10 space-y-10">
-          {games.map((game, i) => (
-            <li key={game.name} className="game sticky" style={{ top: `${5 + i}rem` }}>
-              <div className={`flex min-h-[20rem] flex-col justify-between rounded-[2rem] p-7 shadow-2xl ${game.bg}`}>
-                <p className={`${hand} text-3xl`}>{game.tag}</p>
-                <div>
-                  <h3 className="text-5xl font-extrabold tracking-tight">{game.name}</h3>
-                  <p className="mt-3 max-w-md text-lg font-medium">{game.text}</p>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Arcade />
 
       <section className="bg-[#24124A] px-5 py-24">
         <ol className="mx-auto grid max-w-6xl gap-20 md:grid-cols-3 md:gap-10">
