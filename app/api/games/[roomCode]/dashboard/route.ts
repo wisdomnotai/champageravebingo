@@ -13,25 +13,18 @@ export async function GET(
   request: NextRequest,
   context: RouteContext<"/api/games/[roomCode]/dashboard">
 ) {
-  let stage = "starting";
-
   try {
     const { roomCode } = await context.params;
-
-    stage = "host authorization";
     const game = await authorizeHost(request, roomCode);
 
     if (!game) {
       return NextResponse.json(
-        { error: "Host access denied.", stage },
+        { error: "Host access denied." },
         { status: 401 }
       );
     }
 
-    stage = "creating Supabase client";
     const supabase = createAdminClient();
-
-    stage = "loading dashboard data";
 
     const [
       { data: players, error: playersError },
@@ -40,16 +33,12 @@ export async function GET(
     ] = await Promise.all([
       supabase
         .from("players")
-        .select("id, display_name, status, joined_at")
-        .eq("game_id", game.id)
-        .eq("status", "active")
-        .order("joined_at"),
+        .select("*")
+        .eq("game_id", game.id),
 
       supabase
         .from("player_scores")
-        .select(
-          "player_id, score, completed_squares, completed_lines, updated_at"
-        )
+        .select("*")
         .eq("game_id", game.id)
         .order("score", { ascending: false }),
 
@@ -61,19 +50,23 @@ export async function GET(
     ]);
 
     if (playersError) {
-      stage = "players query";
+      console.error("Players query error:", playersError);
       throw playersError;
     }
 
     if (scoresError) {
-      stage = "scores query";
+      console.error("Scores query error:", scoresError);
       throw scoresError;
     }
 
     if (stateError) {
-      stage = "public state query";
+      console.error("Public state query error:", stateError);
       throw stateError;
     }
+
+    const activePlayers = (players ?? []).filter(
+      (player) => player.status === "active"
+    );
 
     return NextResponse.json({
       game: {
@@ -83,20 +76,17 @@ export async function GET(
         boardSize: game.board_size,
         status: publicState?.status ?? game.status,
       },
-      players: players ?? [],
+      players: activePlayers,
       scores: scores ?? [],
       playerLimit: publicState?.player_limit ?? PLAYER_LIMIT,
       minimumPlayers: publicState?.minimum_players ?? MINIMUM_PLAYERS,
       inviteUrl: `${getPublicAppUrl(request)}/join/${game.room_code}`,
     });
   } catch (error) {
-    console.error("Host dashboard failure:", stage, error);
+    console.error("Host dashboard lookup failed:", error);
 
     return NextResponse.json(
-      {
-        error: "Unable to load dashboard.",
-        stage,
-      },
+      { error: "Unable to load the host dashboard." },
       { status: 500 }
     );
   }
