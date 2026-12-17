@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import {
   authorizeHost,
@@ -14,19 +13,25 @@ export async function GET(
   request: NextRequest,
   context: RouteContext<"/api/games/[roomCode]/dashboard">
 ) {
+  let stage = "starting";
+
   try {
     const { roomCode } = await context.params;
 
+    stage = "host authorization";
     const game = await authorizeHost(request, roomCode);
 
     if (!game) {
       return NextResponse.json(
-        { error: "Host access denied. Your host session is unavailable." },
+        { error: "Host access denied.", stage },
         { status: 401 }
       );
     }
 
+    stage = "creating Supabase client";
     const supabase = createAdminClient();
+
+    stage = "loading dashboard data";
 
     const [
       { data: players, error: playersError },
@@ -55,9 +60,20 @@ export async function GET(
         .maybeSingle(),
     ]);
 
-    if (playersError) throw playersError;
-    if (scoresError) throw scoresError;
-    if (stateError) throw stateError;
+    if (playersError) {
+      stage = "players query";
+      throw playersError;
+    }
+
+    if (scoresError) {
+      stage = "scores query";
+      throw scoresError;
+    }
+
+    if (stateError) {
+      stage = "public state query";
+      throw stateError;
+    }
 
     return NextResponse.json({
       game: {
@@ -74,10 +90,13 @@ export async function GET(
       inviteUrl: `${getPublicAppUrl(request)}/join/${game.room_code}`,
     });
   } catch (error) {
-    console.error("Host dashboard lookup failed:", error);
+    console.error("Host dashboard failure:", stage, error);
 
     return NextResponse.json(
-      { error: "Unable to load the host dashboard." },
+      {
+        error: "Unable to load dashboard.",
+        stage,
+      },
       { status: 500 }
     );
   }
