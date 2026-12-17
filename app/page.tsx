@@ -24,9 +24,9 @@ const headline = [
 ];
 
 const steps = [
-  { title: "Create a room", text: "Pick a game and get your room code.", src: "/images/step-host.jpg", caption: "you’re the host", rotate: -3, Icon: Gamepad2 },
-  { title: "Invite your friends", text: "Share the link. They join from any phone.", src: "/images/step-relive.jpg", caption: "get in here", rotate: 3, Icon: Share2 },
-  { title: "Play and win", text: "Play live together and crown a winner.", src: "/images/step-win.jpg", caption: "winner winner", rotate: -2, Icon: Trophy },
+  { title: "Create a room", text: "Pick a game and get your room code.", src: "/images/step-host.svg", caption: "you’re the host", rotate: -3, Icon: Gamepad2 },
+  { title: "Invite your friends", text: "Share the link. They join from any phone.", src: "/images/step-relive.svg", caption: "get in here", rotate: 3, Icon: Share2 },
+  { title: "Play and win", text: "Play live together and crown a winner.", src: "/images/step-win.svg", caption: "winner winner", rotate: -2, Icon: Trophy },
 ];
 
 const links = [
