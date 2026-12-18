@@ -13,16 +13,15 @@ import {
 import { Arcade, Intro } from "../components/arcade";
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D9A0]";
-const focusDark = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B0E38]";
 const pill = `inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 font-bold transition-colors ${focus}`;
 const hand = "font-[family-name:var(--font-hand)]";
 const MAX_PLAYERS = 8;
 const IDLE = "Who’s the lucky one?";
 
 const headline = [
-  { text: "Your room.", color: "text-[#FBF4E6]" },
-  { text: "Your people.", color: "text-[#F3D9A0]" },
-  { text: "Your game.", color: "text-[#FF5A7E]" },
+  { text: "Pull up.", color: "text-[#FBF4E6]" },
+  { text: "Play loud.", color: "text-[#F3D9A0]" },
+  { text: "Win together.", color: "text-[#FF5A7E]" },
 ];
 
 const steps = [
@@ -60,14 +59,11 @@ export default function Home() {
   const [names, setNames] = useState(["Amaka", "Tobi", "Dayo", "Zainab"]);
   const [draft, setDraft] = useState("");
   const [shown, setShown] = useState(IDLE);
-  const [result, setResult] = useState(""); // announced to screen readers once, when a draw ends
-  const [winner, setWinner] = useState<string | null>(null);
-  const [error, setError] = useState("");
   const [drawing, setDrawing] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const winnerRef = useRef<HTMLParagraphElement>(null);
   const spin = useRef<gsap.core.Tween | null>(null);
-  const energy = useRef(0); // the draw gives the 3D scene a nudge that follows the reel
+  const energy = useRef(0); // the draw button gives the 3D scene a gentle nudge
 
   const scope = useMotion<HTMLElement>(() => {
     // Intro curtain is ~1.5s, so the hero waits about 1.1s
@@ -154,7 +150,7 @@ export default function Home() {
       const render = (now: number) => {
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
-        energy.current = Math.max(0, energy.current - dt * 0.35); // time-based, same on 60Hz and 120Hz
+        energy.current *= 0.95;
         t += dt * (0.8 + energy.current * 3);
         layers.forEach(({ mesh, pieces }) => {
           pieces.forEach((p, i) => {
@@ -194,10 +190,7 @@ export default function Home() {
   const addName = (e: FormEvent) => {
     e.preventDefault();
     const name = draft.trim();
-    if (!name || drawing) return;
-    if (names.length >= MAX_PLAYERS) return setError(`Room’s full, ${MAX_PLAYERS} players max.`);
-    if (names.some((n) => n.toLowerCase() === name.toLowerCase())) return setError(`${name} is already in.`);
-    setError("");
+    if (!name || drawing || names.includes(name) || names.length >= MAX_PLAYERS) return;
     setNames([...names, name]);
     setDraft("");
     if (!prefersReducedMotion())
@@ -207,8 +200,7 @@ export default function Home() {
   const removeName = (name: string) => {
     if (drawing) return;
     setNames(names.filter((n) => n !== name));
-    setError("");
-    if (winner === name) { setWinner(null); setShown(IDLE); }
+    if (shown === name) setShown(IDLE);
   };
 
   // Demo only. Real draws will be picked on the server.
@@ -217,36 +209,23 @@ export default function Home() {
     const win = Math.floor(Math.random() * names.length);
     const finish = () => {
       setShown(names[win]);
-      setWinner(names[win]);
-      setResult(`${names[win]} wins!`);
       setDrawing(false);
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.([30, 40, 60]);
       if (winnerRef.current) {
         if (!prefersReducedMotion())
           animate(winnerRef.current, { scale: [1.3, 1], ease: "outBack", duration: 500 });
         burstFromElement(winnerRef.current, 30);
       }
     };
-    setError("");
-    setWinner(null);
-    setResult("");
     if (prefersReducedMotion()) return finish();
     setDrawing(true);
     energy.current = 1;
     animate(".chip", { translateY: [0, -6, 0], delay: stagger(40), duration: 300 });
     const reel = { i: 0 };
-    let lastTick = -1;
     spin.current = gsap.to(reel, {
       i: names.length * 4 + win,
-      duration: 2.4,
+      duration: 2.2,
       ease: "power3.out",
-      onUpdate: () => {
-        const step = Math.floor(reel.i);
-        if (step === lastTick) return;
-        lastTick = step;
-        setShown(names[step % names.length]);
-        navigator.vibrate?.(8); // tiny tick on every name, felt on phones
-      },
+      onUpdate: () => setShown(names[Math.floor(reel.i) % names.length]),
       onComplete: finish,
     });
   };
@@ -284,29 +263,29 @@ export default function Home() {
       <section className="relative">
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-70" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-6 sm:px-6 sm:pb-24 lg:grid-cols-2 lg:gap-20 lg:px-12 lg:pt-16 2xl:max-w-[90rem]">
-          {/* Hero copy: everything is centered in its column, including the buttons */}
-          <div className="flex min-w-0 flex-col items-center text-center">
-            <h1 aria-label="Your room. Your people. Your game."
-              className="text-[clamp(2.75rem,11vw,5rem)] font-extrabold leading-[1] tracking-[-0.04em] lg:text-[clamp(3.25rem,5.5vw,6rem)]">
+          <div className="min-w-0">
+            <h1 aria-label="Pull up. Play loud. Win together."
+              className="text-[clamp(2.25rem,10.5vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] lg:text-[clamp(3.25rem,5.2vw,6rem)]">
               {headline.map((line) => (
-                <span key={line.text} aria-hidden="true" className={`block overflow-hidden pb-2 ${line.color}`}>
+                <span key={line.text} aria-hidden="true" className={`block overflow-hidden pb-1 ${line.color}`}>
                   {line.text.split("").map((c, i) => (
                     <span key={i} className="ch inline-block whitespace-pre">{c}</span>
                   ))}
                 </span>
               ))}
             </h1>
-            <p className="mt-6 max-w-md text-base leading-7 text-[#D9CFF0] sm:text-lg sm:leading-8">
-              Bingo, raffle draws, quiz battles and truth or dare. Invite your friends and play from your phones.
+            <p className="mt-6 max-w-md text-base leading-7 sm:text-lg sm:leading-8 text-[#D9CFF0]">
+              Bingo, raffle draws, quiz battles and truth or dare, all in one room. Send a link, your friends join from any phone and the party starts.
             </p>
-            <div className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:justify-center">
-              <Link href="/host" className={`${pill} w-full max-w-xs bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0] sm:w-auto`}>
-                <Gamepad2 size={20} aria-hidden="true" />Host a game
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link href="/host" className={`${pill} w-full bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0] sm:w-auto sm:min-w-[12rem]`}>
+                <Gamepad2 size={20} aria-hidden="true" />Start a game
               </Link>
-              <Link href="/join" className={`${pill} w-full max-w-xs border-2 border-white/25 hover:border-[#F3D9A0] sm:w-auto`}>
-                <Users size={20} aria-hidden="true" />Join your friends
+              <Link href="/join" className={`${pill} w-full border-2 border-white/25 hover:border-[#F3D9A0] sm:w-auto sm:min-w-[12rem]`}>
+                <Users size={20} aria-hidden="true" />I have a room code
               </Link>
             </div>
+            <p className="mt-5 text-sm text-[#B7AAD6]">Free to play. No app. No sign-up. Just good vibes.</p>
           </div>
 
           <div className="relative mx-auto my-8 w-full max-w-[22rem] sm:max-w-[24rem] 2xl:max-w-[28rem]">
@@ -325,35 +304,32 @@ export default function Home() {
                 <span className="text-sm font-bold text-[#1B0E38]/60">{names.length}/{MAX_PLAYERS}</span>
               </div>
               <div className="my-4 flex h-28 items-center justify-center overflow-hidden border-y-2 border-dashed border-[#1B0E38]/25">
-                <p ref={winnerRef} className="max-w-full truncate px-2 text-center text-3xl font-extrabold text-[#FF5A7E]">{shown}</p>
+                <p ref={winnerRef} aria-live="polite" className="max-w-full truncate px-2 text-center text-3xl font-extrabold text-[#FF5A7E]">{shown}</p>
               </div>
-              {/* Announced once per draw, not on every reel tick */}
-              <p aria-live="polite" className="sr-only">{result}</p>
               <ul className="flex flex-wrap gap-2">
                 {names.map((n) => (
-                  <li key={n} className={`chip flex max-w-full items-center rounded-full py-0.5 pl-3 pr-0.5 text-sm font-bold transition-colors ${winner === n ? "bg-[#FF5A7E] text-[#1B0E38]" : "bg-[#F3D9A0]"}`}>
+                  <li key={n} className="chip flex max-w-full items-center gap-1 rounded-full bg-[#F3D9A0] py-1 pl-3 pr-1 text-sm font-bold">
                     <span className="truncate">{n}</span>
                     <button type="button" onClick={() => removeName(n)} disabled={drawing} aria-label={`Remove ${n}`}
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-[#1B0E38]/15 disabled:opacity-40 ${focusDark}`}>
-                      <X size={14} aria-hidden="true" />
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full hover:bg-[#1B0E38]/15 disabled:opacity-40 ${focus}`}>
+                      <X size={12} aria-hidden="true" />
                     </button>
                   </li>
                 ))}
               </ul>
               <form onSubmit={addName} className="mt-3 flex gap-2">
-                <input value={draft} onChange={(e) => { setDraft(e.target.value); setError(""); }} maxLength={14}
-                  aria-label="Add a name" aria-invalid={Boolean(error)} placeholder="Add a friend"
-                  className={`min-w-0 flex-1 rounded-full border-2 bg-transparent px-4 text-base ${error ? "border-[#FF5A7E]" : "border-[#1B0E38]/20"} ${focusDark}`} />
-                <button type="submit" aria-label="Add name" disabled={drawing}
-                  className={`flex h-11 w-11 items-center justify-center rounded-full bg-[#1B0E38] text-[#FBF4E6] disabled:opacity-40 ${focusDark}`}>
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={14}
+                  aria-label="Add a name" placeholder="Add a friend"
+                  className={`min-w-0 flex-1 rounded-full border-2 border-[#1B0E38]/20 bg-transparent px-4 text-base ${focus}`} />
+                <button type="submit" aria-label="Add name" disabled={names.length >= MAX_PLAYERS || drawing}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1B0E38] text-[#FBF4E6] disabled:opacity-40">
                   <Plus size={20} />
                 </button>
               </form>
-              <p role="alert" className="mt-2 min-h-5 text-sm font-bold text-[#c2264b]">{error}</p>
               <button type="button" onClick={draw} disabled={drawing || names.length < 2}
-                className={`${pill} mt-1 w-full bg-[#8F6BFF] text-[#1B0E38] disabled:opacity-60 ${focusDark}`}>
+                className={`${pill} mt-3 w-full bg-[#8F6BFF] disabled:opacity-60`}>
                 <Dices size={20} aria-hidden="true" />
-                {drawing ? "Drawing…" : names.length < 2 ? "Add at least 2 players" : winner ? "Draw again" : "Draw a winner"}
+                {drawing ? "Drawing…" : names.length < 2 ? "Add at least 2 players" : "Draw a winner"}
               </button>
             </div>
           </div>
