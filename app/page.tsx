@@ -233,7 +233,7 @@ export default function Home() {
   return (
     <main ref={scope} className="min-h-screen overflow-x-clip bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]">
       <Intro />
-      <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
+      <nav className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12 2xl:max-w-[90rem]">
         <Link href="/" className={`flex items-center gap-2 text-2xl font-extrabold tracking-tight ${focus}`}>
           <Dices size={26} className="text-[#FF5A7E]" aria-hidden="true" />
           <span>pingogames<span className="text-[#FF5A7E]">.</span></span>
@@ -262,10 +262,10 @@ export default function Home() {
 
       <section className="relative">
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-70" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-5 pb-24 pt-8 lg:grid-cols-2 lg:pt-16">
-          <div>
+        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-6 sm:px-6 sm:pb-24 lg:grid-cols-2 lg:gap-20 lg:px-12 lg:pt-16 2xl:max-w-[90rem]">
+          <div className="min-w-0">
             <h1 aria-label="Pull up. Play loud. Win together."
-              className="text-[clamp(3rem,12vw,6rem)] font-extrabold leading-[0.95] tracking-[-0.04em] lg:text-[clamp(3.5rem,6vw,6rem)]">
+              className="text-[clamp(2.25rem,10.5vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] lg:text-[clamp(3.25rem,5.2vw,6rem)]">
               {headline.map((line) => (
                 <span key={line.text} aria-hidden="true" className={`block overflow-hidden pb-1 ${line.color}`}>
                   {line.text.split("").map((c, i) => (
@@ -274,7 +274,7 @@ export default function Home() {
                 </span>
               ))}
             </h1>
-            <p className="mt-6 max-w-md text-lg leading-8 text-[#D9CFF0]">
+            <p className="mt-6 max-w-md text-base leading-7 sm:text-lg sm:leading-8 text-[#D9CFF0]">
               Bingo, raffle draws, quiz battles and truth or dare, all in one room. Send a link, your friends join from any phone and the party starts.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -288,7 +288,7 @@ export default function Home() {
             <p className="mt-5 text-sm text-[#B7AAD6]">Free to play. No app. No sign-up. Just good vibes.</p>
           </div>
 
-          <div className="relative mx-auto my-8 w-full max-w-[22rem]">
+          <div className="relative mx-auto my-8 w-full max-w-[22rem] sm:max-w-[24rem] 2xl:max-w-[28rem]">
             <div data-rotate="-9" className="hero-polaroid absolute -left-3 -top-14 w-[38%] sm:-left-16">
               <Polaroid src="/images/hero-friends.jpg" caption="the gang" sizes="160px" />
             </div>
@@ -352,7 +352,7 @@ export default function Home() {
 
       <Arcade />
 
-      <section className="bg-[#24124A] px-5 py-24">
+      <section className="bg-[#24124A] px-5 py-20 sm:px-6 sm:py-24 lg:px-12">
         <h2 className="mx-auto mb-16 max-w-2xl text-center text-[clamp(2rem,7vw,3.5rem)] font-extrabold leading-[1.02] tracking-tight">
           From “what should we play?” to the winner’s podium in three steps.
         </h2>
@@ -374,7 +374,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className="relative isolate overflow-hidden px-5 py-36 text-center">
+      <section className="relative isolate overflow-hidden px-5 py-28 text-center sm:py-36">
         <Image src="/images/cta-bg.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-30" />
         <div className="cta">
           <h2 className="text-[clamp(2.75rem,10vw,5rem)] font-extrabold leading-none tracking-tight">Your friends are waiting.</h2>
