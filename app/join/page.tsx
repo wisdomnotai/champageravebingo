@@ -69,7 +69,7 @@ export default function JoinByCodePage() {
   const left = CODE_LENGTH - roomCode.length;
 
   return (
-    <RoomPageShell narrow>
+    <RoomPageShell narrow fit>
       <div className="mx-auto mb-10 max-w-xl text-center">
         <h1 className="text-[clamp(2.75rem,10vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em]">
           Got the code?
