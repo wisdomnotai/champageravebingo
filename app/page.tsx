@@ -263,7 +263,7 @@ export default function Home() {
       <section className="relative">
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-70" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-6 sm:px-6 sm:pb-24 lg:grid-cols-2 lg:gap-20 lg:px-12 lg:pt-16 2xl:max-w-[90rem]">
-          <div className="min-w-0">
+          <div className="min-w-0 text-center lg:text-left">
             <h1 aria-label="Pull up. Play loud. Win together."
               className="text-[clamp(2.25rem,10.5vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] lg:text-[clamp(3.25rem,5.2vw,6rem)]">
               {headline.map((line) => (
@@ -274,14 +274,14 @@ export default function Home() {
                 </span>
               ))}
             </h1>
-            <p className="mt-6 max-w-md text-base leading-7 sm:text-lg sm:leading-8 text-[#D9CFF0]">
+            <p className="mx-auto mt-6 max-w-md text-base leading-7 sm:text-lg sm:leading-8 lg:mx-0 text-[#D9CFF0]">
               Bingo, raffle draws, quiz battles and truth or dare, all in one room. Send a link, your friends join from any phone and the party starts.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/host" className={`${pill} bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0]`}>
+            <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+              <Link href="/host" className={`${pill} w-full max-w-xs bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0] sm:w-auto`}>
                 <Gamepad2 size={20} aria-hidden="true" />Start a game
               </Link>
-              <Link href="/join" className={`${pill} border-2 border-white/25 hover:border-[#F3D9A0]`}>
+              <Link href="/join" className={`${pill} w-full max-w-xs sm:w-auto border-2 border-white/25 hover:border-[#F3D9A0]`}>
                 <Users size={20} aria-hidden="true" />I have a room code
               </Link>
             </div>
