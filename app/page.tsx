@@ -262,7 +262,7 @@ export default function Home() {
 
       <section className="relative">
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-70" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-6 sm:px-6 sm:pb-24 lg:grid-cols-2 lg:gap-20 lg:px-12 lg:pt-16 2xl:max-w-[90rem]">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 pb-20 pt-6 sm:px-6 sm:pb-24 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-20 lg:px-12 lg:pt-16 2xl:max-w-[90rem]">
           <div className="min-w-0">
             <h1 aria-label="Pull up. Play loud. Win together."
               className="text-[clamp(2.25rem,10.5vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] lg:text-[clamp(3.25rem,5.2vw,6rem)]">
@@ -277,18 +277,19 @@ export default function Home() {
             <p className="mt-6 max-w-md text-base leading-7 sm:text-lg sm:leading-8 text-[#D9CFF0]">
               Bingo, raffle draws, quiz battles and truth or dare, all in one room. Send a link, your friends join from any phone and the party starts.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/host" className={`${pill} w-full bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0] sm:w-auto sm:min-w-[12rem]`}>
+            {/* Only these two buttons are centered; the text above stays as it was */}
+            <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+              <Link href="/host" className={`${pill} w-full max-w-xs bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0] sm:w-auto sm:min-w-[12rem]`}>
                 <Gamepad2 size={20} aria-hidden="true" />Start a game
               </Link>
-              <Link href="/join" className={`${pill} w-full border-2 border-white/25 hover:border-[#F3D9A0] sm:w-auto sm:min-w-[12rem]`}>
+              <Link href="/join" className={`${pill} w-full max-w-xs border-2 border-white/25 hover:border-[#F3D9A0] sm:w-auto sm:min-w-[12rem]`}>
                 <Users size={20} aria-hidden="true" />I have a room code
               </Link>
             </div>
             <p className="mt-5 text-sm text-[#B7AAD6]">Free to play. No app. No sign-up. Just good vibes.</p>
           </div>
 
-          <div className="relative mx-auto my-8 w-full max-w-[22rem] sm:max-w-[24rem] 2xl:max-w-[28rem]">
+          <div className="relative mx-auto my-8 w-full min-w-0 max-w-[22rem] sm:max-w-[24rem] 2xl:max-w-[28rem]">
             <div data-rotate="-9" className="hero-polaroid absolute -left-3 -top-14 w-[38%] sm:-left-16">
               <Polaroid src="/images/hero-friends.jpg" caption="the gang" sizes="160px" />
             </div>
