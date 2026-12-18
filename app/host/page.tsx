@@ -11,13 +11,14 @@ import { useMotion, partyPoppers } from "../lib/motion";
 type GameType = "bingo" | "raffle" | "quiz" | "truth_or_dare";
 type Field = { key: "q" | "prize" | "truth" | "dare"; label: string; hint: string };
 
-const GAMES: { type: GameType; name: string; tagline: string; Icon: LucideIcon; color: string; fields: Field[] }[] = [
-  { type: "bingo", name: "Bingo", tagline: "Live number calls, your own cards.", Icon: Hash, color: "#8F6BFF",
+// Same palette as the homepage arcade: purple, cream, pink and the deep violet panel
+const GAMES: { type: GameType; name: string; tagline: string; Icon: LucideIcon; color: string; accent: string; dark?: boolean; fields: Field[] }[] = [
+  { type: "bingo", name: "Bingo", tagline: "Live number calls, your own cards.", Icon: Hash, color: "#8F6BFF", accent: "#8F6BFF",
     fields: [{ key: "q", label: "Bingo statements", hint: "One per line" }] },
-  { type: "raffle", name: "Raffle draw", tagline: "Spin the 3D wheel, crown a winner.", Icon: Ticket, color: "#F3D9A0",
+  { type: "raffle", name: "Raffle draw", tagline: "Spin the wheel, crown a winner.", Icon: Ticket, color: "#F3D9A0", accent: "#F3D9A0",
     fields: [{ key: "prize", label: "Prizes (optional)", hint: "One per line" }] },
-  { type: "quiz", name: "Quiz battle", tagline: "Timed trivia, live scores.", Icon: Zap, color: "#FF5A7E", fields: [] },
-  { type: "truth_or_dare", name: "Truth or dare", tagline: "Flip the card. No hiding.", Icon: Flame, color: "#FF9F5A",
+  { type: "quiz", name: "Quiz battle", tagline: "Timed trivia, live scores.", Icon: Zap, color: "#FF5A7E", accent: "#FF5A7E", fields: [] },
+  { type: "truth_or_dare", name: "Truth or dare", tagline: "Flip the card. No hiding.", Icon: Flame, color: "#24124A", accent: "#FF9F5A", dark: true,
     fields: [
       { key: "truth", label: "Your truths (optional)", hint: "One per line" },
       { key: "dare", label: "Your dares (optional)", hint: "One per line" },
@@ -36,10 +37,32 @@ const STARTERS: Record<Field["key"], string[]> = {
   dare: ["Do your best dance for 15 seconds.", "Talk like a news reader until your next turn.", "Sing your next sentence."],
 };
 
-const input = "w-full rounded-2xl border border-white/15 bg-[#1B0E38] px-4 py-3 text-base text-white outline-none placeholder:text-white/30 focus:border-[#F3D9A0]";
+const STEPS = ["Pick a game", "Set it up", "Invite friends"];
+
+// Shared styles, matching the homepage
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D9A0]";
+const input = `w-full rounded-2xl border-2 border-white/15 bg-[#1B0E38] px-4 py-3 text-base text-[#FBF4E6] placeholder:text-[#B7AAD6]/70 focus:border-[#F3D9A0] ${focus}`;
+const action = `flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 font-extrabold transition-transform active:scale-[0.98] ${focus}`;
+const eyebrow = "text-xs font-black uppercase tracking-[0.2em] text-[#F3D9A0]";
 const lines = (text = "") => text.split("\n").map((l) => l.trim()).filter(Boolean);
 
 type Created = { title: string; roomCode: string; gameType: GameType };
+
+function Stepper({ index }: { index: number }) {
+  return (
+    <ol aria-label="Progress" className="mb-8 flex flex-wrap items-center gap-2 text-xs font-bold">
+      {STEPS.map((label, i) => (
+        <li key={label} aria-current={i === index ? "step" : undefined}
+          className={`flex items-center gap-2 rounded-full px-3 py-1.5 ${i === index ? "bg-[#F3D9A0] text-[#1B0E38]" : i < index ? "bg-white/10 text-[#FBF4E6]" : "text-[#B7AAD6]"}`}>
+          <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${i === index ? "bg-[#1B0E38] text-[#F3D9A0]" : "bg-white/15"}`}>
+            {i < index ? <Check size={12} aria-hidden="true" /> : i + 1}
+          </span>
+          <span className={i === index ? "" : "hidden sm:inline"}>{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function HostPage() {
   const [step, setStep] = useState<"pick" | "setup" | "created">("pick");
@@ -53,9 +76,10 @@ export default function HostPage() {
   const [copied, setCopied] = useState(false);
 
   const scope = useMotion<HTMLDivElement>(() => {
-    gsap.fromTo(".stage", { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, ease: "power3.out" });
-    gsap.fromTo(".pick-card", { y: 50, rotationX: -40, autoAlpha: 0, transformPerspective: 700 },
-      { y: 0, rotationX: 0, autoAlpha: 1, duration: 0.8, stagger: 0.1, ease: "back.out(1.5)" });
+    // Light entrance: a short rise and fade, no 3D tilt
+    gsap.fromTo(".stage", { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.45, ease: "power3.out" });
+    if (step === "pick")
+      gsap.fromTo(".pick-card", { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, stagger: 0.06, ease: "power3.out" });
     if (step === "created") partyPoppers();
   }, [step]);
 
@@ -93,18 +117,22 @@ export default function HostPage() {
   return (
     <RoomPageShell narrow>
       <div ref={scope}>
+        <Stepper index={step === "pick" ? 0 : step === "setup" ? 1 : 2} />
+
         {step === "pick" && (
           <div className="stage">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#F3D9A0]">You’re the host</p>
-            <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-5xl">What are we playing?</h1>
+            <p className={eyebrow}>You’re the host</p>
+            <h1 className="mt-2 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">What are we playing?</h1>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {GAMES.map((g) => (
                 <button key={g.type} type="button" onClick={() => { setGame(g); setStep("setup"); }}
-                  className="pick-card min-h-40 rounded-[1.75rem] p-5 text-left text-[#1B0E38] shadow-xl transition-transform active:scale-95 sm:hover:-translate-y-1 sm:hover:rotate-1"
+                  className={`pick-card min-h-44 rounded-[1.75rem] p-5 text-left shadow-xl transition-transform active:scale-[0.98] sm:hover:-translate-y-1 ${g.dark ? "border border-white/15 text-[#FBF4E6]" : "text-[#1B0E38]"} ${focus}`}
                   style={{ background: g.color }}>
-                  <g.Icon size={30} aria-hidden="true" />
-                  <span className="mt-6 block text-3xl font-extrabold">{g.name}</span>
-                  <span className="mt-1 block font-medium">{g.tagline}</span>
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-full ${g.dark ? "bg-[#FBF4E6] text-[#24124A]" : "bg-[#1B0E38] text-[#FBF4E6]"}`}>
+                    <g.Icon size={22} aria-hidden="true" />
+                  </span>
+                  <span className="mt-5 block text-3xl font-extrabold tracking-tight">{g.name}</span>
+                  <span className={`mt-1 block font-medium ${g.dark ? "text-[#D9CFF0]" : ""}`}>{g.tagline}</span>
                 </button>
               ))}
             </div>
@@ -113,11 +141,15 @@ export default function HostPage() {
 
         {step === "setup" && (
           <div className="stage">
-            <button type="button" onClick={() => setStep("pick")} className="mb-5 flex items-center gap-2 text-sm font-bold text-[#D9CFF0]">
-              <ArrowLeft size={16} /> Change game
+            <button type="button" onClick={() => setStep("pick")}
+              className={`mb-5 inline-flex min-h-11 items-center gap-2 rounded-full pr-3 text-sm font-bold text-[#D9CFF0] hover:text-[#F3D9A0] ${focus}`}>
+              <ArrowLeft size={16} aria-hidden="true" /> Change game
             </button>
-            <h1 className="flex items-center gap-3 text-4xl font-extrabold sm:text-5xl">
-              <game.Icon size={36} style={{ color: game.color }} aria-hidden="true" />{game.name}
+            <h1 className="flex items-center gap-3 text-4xl font-extrabold tracking-tight sm:text-5xl">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#1B0E38]" style={{ background: game.accent }}>
+                <game.Icon size={24} aria-hidden="true" />
+              </span>
+              {game.name}
             </h1>
             <PartyCard className="mt-6 space-y-6">
               <div>
@@ -126,13 +158,16 @@ export default function HostPage() {
               </div>
 
               {game.type === "bingo" && (
-                <div className="grid grid-cols-3 gap-2">
-                  {[3, 4, 5].map((n) => (
-                    <button key={n} type="button" onClick={() => setSize(n)}
-                      className={`rounded-2xl border py-3 font-extrabold ${size === n ? "border-[#F3D9A0] bg-[#F3D9A0]/15 text-[#F3D9A0]" : "border-white/15"}`}>
-                      {n} × {n}
-                    </button>
-                  ))}
+                <div>
+                  <p className="mb-2 text-sm font-bold">Board size</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[3, 4, 5].map((n) => (
+                      <button key={n} type="button" onClick={() => setSize(n)} aria-pressed={size === n}
+                        className={`min-h-12 rounded-2xl border-2 py-3 font-extrabold transition-colors ${size === n ? "border-[#F3D9A0] bg-[#F3D9A0] text-[#1B0E38]" : "border-white/15 hover:border-white/40"} ${focus}`}>
+                        {n} × {n}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -148,18 +183,25 @@ export default function HostPage() {
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <label htmlFor={f.key} className="text-sm font-bold">{f.label}</label>
                     <button type="button" onClick={() => setText({ ...text, [f.key]: STARTERS[f.key].slice(0, f.key === "q" ? need : 99).join("\n") })}
-                      className="text-xs font-bold text-[#C7B5FF]">Use starter ideas</button>
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-[#F3D9A0] hover:bg-white/10 ${focus}`}>
+                      <Sparkles size={14} aria-hidden="true" />Use starter ideas
+                    </button>
                   </div>
                   <textarea id={f.key} rows={f.key === "q" ? 8 : 4} value={text[f.key] ?? ""} onChange={(e) => setText({ ...text, [f.key]: e.target.value })}
                     placeholder={f.hint} className={`${input} resize-none`} />
-                  {f.key === "q" && <p className="mt-1 text-xs text-[#B7AAD6]">{bingoCount} of {need} statements</p>}
+                  {f.key === "q" && (
+                    <p className={`mt-1 text-xs font-bold ${bingoCount === need ? "text-[#4ADE80]" : "text-[#B7AAD6]"}`}>
+                      {bingoCount} of {need} statements{bingoCount === need ? " ✓" : ""}
+                    </p>
+                  )}
                 </div>
               ))}
 
-              {error && <p role="alert" className="rounded-xl border border-red-300/25 bg-red-400/10 p-3 text-sm text-red-100">{error}</p>}
+              {error && <p role="alert" className="rounded-2xl border border-[#FF5A7E]/40 bg-[#FF5A7E]/10 p-3 text-sm font-medium text-[#FFB5C4]">{error}</p>}
               <button type="button" onClick={create} disabled={!canCreate || busy}
-                className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#FF5A7E] font-extrabold text-[#1B0E38] transition-transform active:scale-95 disabled:opacity-50">
-                {busy ? <LoaderCircle size={18} className="animate-spin" /> : <ArrowRight size={18} />} Create room
+                className={`${action} min-h-14 bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0] disabled:opacity-50`}>
+                {busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
+                {busy ? "Creating…" : "Create room"}
               </button>
             </PartyCard>
           </div>
@@ -167,22 +209,26 @@ export default function HostPage() {
 
         {step === "created" && created && (
           <div className="stage text-center">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#F3D9A0]">Room ready</p>
-            <h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">{created.title}</h1>
+            <p className={eyebrow}>Room ready</p>
+            <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">{created.title}</h1>
             <PartyCard className="mx-auto mt-8 max-w-md">
               <p className="text-xs font-bold uppercase tracking-widest text-[#B7AAD6]">Room code</p>
-              <p className="mt-2 text-5xl font-black tracking-[0.15em] text-[#F3D9A0]">{created.roomCode}</p>
-              <div className="mx-auto mt-6 w-fit rounded-2xl bg-[#FBF4E6] p-3"><QRCodeSVG value={invite} size={160} /></div>
+              <div className="my-3 border-y-2 border-dashed border-white/20 py-4">
+                <p className="text-5xl font-black tracking-[0.15em] text-[#F3D9A0]">{created.roomCode}</p>
+              </div>
+              <div role="img" aria-label="QR code to join the room" className="mx-auto mt-5 w-fit rounded-2xl bg-[#FBF4E6] p-3">
+                <QRCodeSVG value={invite} size={160} />
+              </div>
               <div className="mt-6 grid gap-3">
                 <a href={`https://wa.me/?text=${encodeURIComponent(`Join my PingoGames room “${created.title}”: ${invite}`)}`} target="_blank" rel="noreferrer"
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#4ADE80] font-extrabold text-[#1B0E38]">
-                  <MessageCircle size={18} /> Share on WhatsApp
+                  className={`${action} bg-[#4ADE80] text-[#1B0E38] hover:brightness-95`}>
+                  <MessageCircle size={18} aria-hidden="true" /> Share on WhatsApp
                 </a>
-                <button type="button" onClick={copy} className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-white/25 font-bold">
-                  {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? "Copied!" : "Copy invite link"}
+                <button type="button" onClick={copy} aria-live="polite" className={`${action} border-2 border-white/25 hover:border-[#F3D9A0]`}>
+                  {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />} {copied ? "Copied!" : "Copy invite link"}
                 </button>
-                <Link href={`/host/${created.roomCode}`} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#F3D9A0] font-extrabold text-[#1B0E38]">
-                  Open your lobby <ArrowRight size={18} />
+                <Link href={`/host/${created.roomCode}`} className={`${action} bg-[#F3D9A0] text-[#1B0E38] hover:bg-[#FF5A7E]`}>
+                  Open your lobby <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               </div>
             </PartyCard>
