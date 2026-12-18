@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ArrowLeft, Dices, Flame, Hash, Ticket, Zap, type LucideIcon } from "lucide-react";
@@ -17,12 +17,49 @@ const pieces: { Icon: LucideIcon; top: string; left: string; size: number; color
   { Icon: Dices, top: "90%", left: "80%", size: 26, color: "#8F6BFF" },
 ];
 
+/**
+ * Fills the space under the nav and scales its content down (never up) so that
+ * everything fits the screen, both ways. No scrollbars at any window size.
+ */
+function FitArea({ children }: { children: ReactNode }) {
+  const area = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const a = area.current;
+    const i = inner.current;
+    if (!a || !i) return;
+    const measure = () => {
+      // offsetHeight/scrollWidth ignore transforms, so this is the natural size
+      const s = Math.min(1, a.clientHeight / i.offsetHeight, a.clientWidth / i.scrollWidth);
+      setScale(Number.isFinite(s) && s > 0 ? s : 1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(a);
+    ro.observe(i);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div ref={area} className="relative z-[1] flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+      <div ref={inner} className="w-full" style={{ transform: `scale(${scale})`, transformOrigin: "center" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function RoomPageShell({
   children,
   narrow = false,
+  fit = false,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   narrow?: boolean;
+  /** Fit the whole page inside the window: no scrollbars, content scales down on small screens */
+  fit?: boolean;
 }) {
   const rootRef = useRef<HTMLElement>(null);
 
@@ -55,8 +92,13 @@ export function RoomPageShell({
     return () => mm.revert();
   }, []);
 
+  const width = narrow ? "max-w-3xl" : "max-w-6xl";
+
   return (
-    <main ref={rootRef} className="relative min-h-screen overflow-x-clip bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]">
+    <main
+      ref={rootRef}
+      className={`relative bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6] ${fit ? "flex h-dvh flex-col overflow-hidden" : "min-h-screen overflow-x-clip"}`}
+    >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
         <div className="absolute -left-36 top-28 h-80 w-80 rounded-full bg-[#8F6BFF]/10 blur-[80px]" />
         <div className="absolute -right-36 top-[38%] h-96 w-96 rounded-full bg-[#FF5A7E]/10 blur-[90px]" />
@@ -65,7 +107,7 @@ export function RoomPageShell({
         ))}
       </div>
 
-      <nav className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12 2xl:max-w-[90rem]">
+      <nav className="relative z-10 mx-auto flex w-full max-w-7xl shrink-0 items-center justify-between px-5 py-5 sm:px-6 lg:px-12 2xl:max-w-[90rem]">
         <Link href="/" className={`flex items-center gap-2 text-2xl font-extrabold tracking-tight ${focus}`}>
           <Dices size={26} className="text-[#FF5A7E]" aria-hidden="true" />
           <span>pingogames<span className="text-[#FF5A7E]">.</span></span>
@@ -76,14 +118,22 @@ export function RoomPageShell({
         </Link>
       </nav>
 
-      <div className={`room-enter relative z-[1] mx-auto px-5 pb-16 pt-5 sm:px-6 sm:pt-10 ${narrow ? "max-w-3xl" : "max-w-6xl"}`}>
-        {children}
-      </div>
+      {fit ? (
+        <FitArea>
+          <div className={`room-enter relative z-[1] mx-auto w-full px-5 py-3 sm:px-6 ${width}`}>
+            {children}
+          </div>
+        </FitArea>
+      ) : (
+        <div className={`room-enter relative z-[1] mx-auto px-5 pb-16 pt-5 sm:px-6 sm:pt-10 ${width}`}>
+          {children}
+        </div>
+      )}
     </main>
   );
 }
 
-export function PartyCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+export function PartyCard({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <section className={`rounded-[1.75rem] border border-white/10 bg-[#24124A]/90 p-5 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.65)] backdrop-blur-sm sm:p-8 ${className}`}>
       {children}
