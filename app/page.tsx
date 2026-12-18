@@ -16,17 +16,18 @@ const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 const pill = `inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 font-bold transition-colors ${focus}`;
 const hand = "font-[family-name:var(--font-hand)]";
 const MAX_PLAYERS = 8;
+const IDLE = "Who’s the lucky one?";
 
 const headline = [
-  { text: "Your room.", color: "text-[#FBF4E6]" },
-  { text: "Your people.", color: "text-[#F3D9A0]" },
-  { text: "Your game.", color: "text-[#FF5A7E]" },
+  { text: "Pull up.", color: "text-[#FBF4E6]" },
+  { text: "Play loud.", color: "text-[#F3D9A0]" },
+  { text: "Win together.", color: "text-[#FF5A7E]" },
 ];
 
 const steps = [
-  { title: "Create a room", text: "Pick a game and get your room code.", src: "/images/step-host.svg", caption: "you’re the host", rotate: -3, Icon: Gamepad2 },
-  { title: "Invite your friends", text: "Share the link. They join from any phone.", src: "/images/step-relive.svg", caption: "get in here", rotate: 3, Icon: Share2 },
-  { title: "Play and win", text: "Play live together and crown a winner.", src: "/images/step-win.svg", caption: "winner winner", rotate: -2, Icon: Trophy },
+  { title: "Open a room", text: "Pick your game, get a room code and you’re the host. Takes ten seconds.", src: "/images/step-host.svg", caption: "you’re the host", rotate: -3, Icon: Gamepad2 },
+  { title: "Send the link", text: "Drop it in the group chat. Your friends join from any phone, no app and no sign-up.", src: "/images/step-relive.svg", caption: "get in here", rotate: 3, Icon: Share2 },
+  { title: "Play. Win. Brag.", text: "Everyone plays live, the scores climb in real time and one legend takes the crown.", src: "/images/step-win.svg", caption: "winner winner", rotate: -2, Icon: Trophy },
 ];
 
 const links = [
@@ -57,7 +58,7 @@ export default function Home() {
   const [menu, setMenu] = useState(false);
   const [names, setNames] = useState(["Amaka", "Tobi", "Dayo", "Zainab"]);
   const [draft, setDraft] = useState("");
-  const [shown, setShown] = useState("Who wins?");
+  const [shown, setShown] = useState(IDLE);
   const [drawing, setDrawing] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const winnerRef = useRef<HTMLParagraphElement>(null);
@@ -74,7 +75,6 @@ export default function Home() {
     gsap.fromTo(".draw-card", { y: 40, scale: 0.95, autoAlpha: 0 },
       { y: 0, scale: 1, autoAlpha: 1, duration: 0.7, delay: 1.3, ease: "power3.out" });
 
-    // Calm, slow marquee (no scroll-skew)
     gsap.to(".marquee", { xPercent: -50, duration: 40, ease: "none", repeat: -1 });
 
     gsap.utils.toArray<HTMLElement>(".step").forEach((step) => {
@@ -86,7 +86,7 @@ export default function Home() {
     riseOnScroll(".cta > *", ".cta");
   });
 
-  // Three.js: a light scatter of game pieces (balls, dice, chips) drifting behind the hero
+  // Three.js: game pieces (balls, dice, chips) drifting behind the hero
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || prefersReducedMotion()) return;
@@ -113,9 +113,9 @@ export default function Home() {
       const small = window.innerWidth < 640;
       const material = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3, transparent: true, opacity: 0.85 });
       const shapes = [
-        { geometry: new THREE.SphereGeometry(0.28, 16, 12), count: small ? 6 : 12 }, // bingo balls
-        { geometry: new THREE.BoxGeometry(0.42, 0.42, 0.42), count: small ? 5 : 10 }, // dice
-        { geometry: new THREE.TorusGeometry(0.22, 0.09, 10, 20), count: small ? 6 : 12 }, // chips
+        { geometry: new THREE.SphereGeometry(0.28, 16, 12), count: small ? 10 : 20 }, // bingo balls
+        { geometry: new THREE.BoxGeometry(0.42, 0.42, 0.42), count: small ? 9 : 18 }, // dice
+        { geometry: new THREE.TorusGeometry(0.22, 0.09, 10, 20), count: small ? 10 : 20 }, // chips
       ];
       const layers = shapes.map(({ geometry, count }, s) => {
         const mesh = new THREE.InstancedMesh(geometry, material, count);
@@ -123,7 +123,7 @@ export default function Home() {
           mesh.setColorAt(i, new THREE.Color(CONFETTI_COLORS[(i + s) % CONFETTI_COLORS.length]));
           return {
             x: gsap.utils.random(-12, 12), y: gsap.utils.random(-10, 10), z: gsap.utils.random(-8, 3),
-            speed: gsap.utils.random(0.15, 0.5), size: gsap.utils.random(0.6, 1.3),
+            speed: gsap.utils.random(0.22, 0.7), size: gsap.utils.random(0.6, 1.3),
           };
         });
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -151,7 +151,7 @@ export default function Home() {
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
         energy.current *= 0.95;
-        t += dt * (0.6 + energy.current * 3);
+        t += dt * (0.8 + energy.current * 3);
         layers.forEach(({ mesh, pieces }) => {
           pieces.forEach((p, i) => {
             dummy.position.set(p.x + Math.sin(t * p.speed + i), ((p.y + t * p.speed + 10) % 20) - 10, p.z);
@@ -200,7 +200,7 @@ export default function Home() {
   const removeName = (name: string) => {
     if (drawing) return;
     setNames(names.filter((n) => n !== name));
-    if (shown === name) setShown("Who wins?");
+    if (shown === name) setShown(IDLE);
   };
 
   // Demo only. Real draws will be picked on the server.
@@ -264,7 +264,7 @@ export default function Home() {
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-70" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-5 pb-24 pt-8 lg:grid-cols-2 lg:pt-16">
           <div>
-            <h1 aria-label="Your room. Your people. Your game."
+            <h1 aria-label="Pull up. Play loud. Win together."
               className="text-[clamp(3rem,12vw,6rem)] font-extrabold leading-[0.95] tracking-[-0.04em] lg:text-[clamp(3.5rem,6vw,6rem)]">
               {headline.map((line) => (
                 <span key={line.text} aria-hidden="true" className={`block overflow-hidden pb-1 ${line.color}`}>
@@ -275,16 +275,17 @@ export default function Home() {
               ))}
             </h1>
             <p className="mt-6 max-w-md text-lg leading-8 text-[#D9CFF0]">
-              Bingo, raffle draws, quiz battles and truth or dare. Invite your friends and play from your phones.
+              Bingo, raffle draws, quiz battles and truth or dare, all in one room. Send a link, your friends join from any phone and the party starts.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/host" className={`${pill} bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0]`}>
-                <Gamepad2 size={20} aria-hidden="true" />Host a game
+                <Gamepad2 size={20} aria-hidden="true" />Start a game
               </Link>
               <Link href="/join" className={`${pill} border-2 border-white/25 hover:border-[#F3D9A0]`}>
-                <Users size={20} aria-hidden="true" />Join your friends
+                <Users size={20} aria-hidden="true" />I have a room code
               </Link>
             </div>
+            <p className="mt-5 text-sm text-[#B7AAD6]">Free to play. No app. No sign-up. Just good vibes.</p>
           </div>
 
           <div className="relative mx-auto my-8 w-full max-w-[22rem]">
@@ -303,7 +304,7 @@ export default function Home() {
                 <span className="text-sm font-bold text-[#1B0E38]/60">{names.length}/{MAX_PLAYERS}</span>
               </div>
               <div className="my-4 flex h-28 items-center justify-center overflow-hidden border-y-2 border-dashed border-[#1B0E38]/25">
-                <p ref={winnerRef} aria-live="polite" className="max-w-full truncate text-4xl font-extrabold text-[#FF5A7E]">{shown}</p>
+                <p ref={winnerRef} aria-live="polite" className="max-w-full truncate px-2 text-center text-3xl font-extrabold text-[#FF5A7E]">{shown}</p>
               </div>
               <ul className="flex flex-wrap gap-2">
                 {names.map((n) => (
@@ -352,6 +353,9 @@ export default function Home() {
       <Arcade />
 
       <section className="bg-[#24124A] px-5 py-24">
+        <h2 className="mx-auto mb-16 max-w-2xl text-center text-[clamp(2rem,7vw,3.5rem)] font-extrabold leading-[1.02] tracking-tight">
+          From “what should we play?” to the winner’s podium in three steps.
+        </h2>
         <ol className="mx-auto grid max-w-6xl gap-20 md:grid-cols-3 md:gap-10">
           {steps.map(({ title, text, src, caption, rotate, Icon }, i) => (
             <li key={title} className="step text-center">
@@ -363,7 +367,7 @@ export default function Home() {
                   <Icon size={22} aria-hidden="true" />
                 </span>
                 <h3 className="text-3xl font-extrabold">{i + 1}. {title}</h3>
-                <p className="mt-2 text-[#D9CFF0]">{text}</p>
+                <p className="mx-auto mt-2 max-w-xs text-[#D9CFF0]">{text}</p>
               </div>
             </li>
           ))}
@@ -373,17 +377,18 @@ export default function Home() {
       <section className="relative isolate overflow-hidden px-5 py-36 text-center">
         <Image src="/images/cta-bg.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-30" />
         <div className="cta">
-          <h2 className="text-[clamp(2.75rem,10vw,5rem)] font-extrabold leading-none tracking-tight">Who’s winning tonight?</h2>
+          <h2 className="text-[clamp(2.75rem,10vw,5rem)] font-extrabold leading-none tracking-tight">Your friends are waiting.</h2>
+          <p className="mx-auto mt-4 max-w-md text-lg text-[#D9CFF0]">Open a room, send the link and let the games begin.</p>
           <div className="mt-8">
             <Link href="/host" className={`${pill} bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0]`}>
-              Create a room <Play size={18} fill="currentColor" aria-hidden="true" />
+              Start a room <Play size={18} fill="currentColor" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </section>
 
       <footer className="border-t border-white/10 px-5 py-8 text-center text-sm text-[#B7AAD6]">
-        pingogames. Made for laughter and friendly competition.
+        pingogames. Game night, wherever your people are.
       </footer>
     </main>
   );
