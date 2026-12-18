@@ -3,16 +3,18 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
-import { ArrowLeft, Star } from "lucide-react";
+import { ArrowLeft, Dices, Flame, Hash, Ticket, Zap, type LucideIcon } from "lucide-react";
 
-const stars = [
-  { top: "7%", left: "8%", size: 12 },
-  { top: "12%", left: "31%", size: 9 },
-  { top: "5%", left: "55%", size: 15 },
-  { top: "17%", left: "79%", size: 10 },
-  { top: "9%", left: "92%", size: 13 },
-  { top: "52%", left: "3%", size: 10 },
-  { top: "66%", left: "96%", size: 12 },
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D9A0]";
+
+// Faint game pieces drifting in the background, the same set as the homepage 3D scene
+const pieces: { Icon: LucideIcon; top: string; left: string; size: number; color: string }[] = [
+  { Icon: Dices, top: "8%", left: "7%", size: 28, color: "#F3D9A0" },
+  { Icon: Hash, top: "14%", left: "86%", size: 24, color: "#8F6BFF" },
+  { Icon: Ticket, top: "44%", left: "3%", size: 26, color: "#FF5A7E" },
+  { Icon: Zap, top: "62%", left: "94%", size: 24, color: "#F3D9A0" },
+  { Icon: Flame, top: "82%", left: "10%", size: 24, color: "#FF9F5A" },
+  { Icon: Dices, top: "90%", left: "80%", size: 26, color: "#8F6BFF" },
 ];
 
 export function RoomPageShell({
@@ -30,22 +32,23 @@ export function RoomPageShell({
 
     const mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.to(root.querySelectorAll(".room-star"), {
-        scale: "random(0.55, 1.4)",
-        opacity: "random(0.2, 1)",
-        rotation: "random(-35, 35)",
-        duration: "random(0.9, 1.8)",
-        repeat: -1,
-        yoyo: true,
-        repeatRefresh: true,
-        stagger: { each: 0.14 },
-        ease: "sine.inOut",
+      // Slow, small drift instead of twinkling and spinning
+      root.querySelectorAll<HTMLElement>(".room-piece").forEach((el, i) => {
+        gsap.to(el, {
+          y: gsap.utils.random(-14, 14),
+          rotation: gsap.utils.random(-12, 12),
+          duration: gsap.utils.random(4, 6.5),
+          delay: i * 0.2,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        });
       });
 
       gsap.fromTo(
         root.querySelector(".room-enter"),
-        { y: 30, rotation: -1, autoAlpha: 0 },
-        { y: 0, rotation: 0, autoAlpha: 1, duration: 0.75, ease: "back.out(1.25)" }
+        { y: 20, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.45, ease: "power3.out" }
       );
     }, root);
 
@@ -55,18 +58,24 @@ export function RoomPageShell({
   return (
     <main ref={rootRef} className="relative min-h-screen overflow-x-clip bg-[#1B0E38] font-[family-name:var(--font-display)] text-[#FBF4E6]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
-        <div className="absolute -left-36 top-28 h-80 w-80 rounded-full bg-[#8F6BFF]/10 blur-[100px]" />
-        <div className="absolute -right-36 top-[38%] h-96 w-96 rounded-full bg-[#FF5A7E]/10 blur-[110px]" />
-        {stars.map((star, index) => <Star key={index} className="room-star absolute text-[#F3D9A0]" fill="#F3D9A0" strokeWidth={0} size={star.size} style={{ top: star.top, left: star.left }} />)}
+        <div className="absolute -left-36 top-28 h-80 w-80 rounded-full bg-[#8F6BFF]/10 blur-[80px]" />
+        <div className="absolute -right-36 top-[38%] h-96 w-96 rounded-full bg-[#FF5A7E]/10 blur-[90px]" />
+        {pieces.map(({ Icon, top, left, size, color }, index) => (
+          <Icon key={index} className="room-piece absolute opacity-25" size={size} strokeWidth={2} style={{ top, left, color }} />
+        ))}
       </div>
-      <nav className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12">
-        <Link href="/" className="text-lg font-extrabold tracking-tight min-[400px]:text-xl sm:text-2xl">
-          champagneravebingo<span className="text-[#FF5A7E]">.</span>
+
+      <nav className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 lg:px-12 2xl:max-w-[90rem]">
+        <Link href="/" className={`flex items-center gap-2 text-2xl font-extrabold tracking-tight ${focus}`}>
+          <Dices size={26} className="text-[#FF5A7E]" aria-hidden="true" />
+          <span>pingogames<span className="text-[#FF5A7E]">.</span></span>
         </Link>
-        <Link href="/" className="flex min-h-11 items-center gap-2 rounded-full border border-[#FBF4E6]/20 px-4 py-2 text-sm font-bold transition-colors hover:border-[#F3D9A0] hover:text-[#F3D9A0]">
-          <ArrowLeft size={16} /> <span className="hidden sm:inline">Home</span>
+        <Link href="/" aria-label="Back to home"
+          className={`flex min-h-11 items-center gap-2 rounded-full border-2 border-white/25 px-4 py-2 text-sm font-bold transition-colors hover:border-[#F3D9A0] hover:text-[#F3D9A0] ${focus}`}>
+          <ArrowLeft size={16} aria-hidden="true" /> <span className="hidden sm:inline">Home</span>
         </Link>
       </nav>
+
       <div className={`room-enter relative z-[1] mx-auto px-5 pb-16 pt-5 sm:px-6 sm:pt-10 ${narrow ? "max-w-3xl" : "max-w-6xl"}`}>
         {children}
       </div>
@@ -75,5 +84,9 @@ export function RoomPageShell({
 }
 
 export function PartyCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-[1.75rem] border border-white/10 bg-[#24124A]/85 p-5 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.65)] backdrop-blur-sm sm:p-8 ${className}`}>{children}</section>;
+  return (
+    <section className={`rounded-[1.75rem] border border-white/10 bg-[#24124A]/90 p-5 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.65)] backdrop-blur-sm sm:p-8 ${className}`}>
+      {children}
+    </section>
+  );
 }
