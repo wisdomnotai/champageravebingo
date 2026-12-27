@@ -50,6 +50,10 @@ const lines = (text = "") => text.split("\n").map((l) => l.trim()).filter(Boolea
 
 type Created = { title: string; roomCode: string; gameType: GameType };
 
+// Invite links use NEXT_PUBLIC_APP_URL when set (your live site), otherwise the address you opened the page on
+const appBase = () =>
+  (process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "") || window.location.origin);
+
 function Stepper({ index }: { index: number }) {
   return (
     <ol aria-label="Progress" className="mb-8 flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -121,7 +125,7 @@ export default function HostPage() {
     : game.type === "bingo" && bingoCount < need ? `${need - bingoCount} more statements to go`
     : game.type === "bingo" && bingoCount > need ? `${bingoCount - need} too many statements`
     : "";
-  const invite = created ? `${window.location.origin}/join/${created.roomCode}` : "";
+  const invite = created ? `${appBase()}/join/${created.roomCode}` : "";
 
   const create = async () => {
     setBusy(true);
