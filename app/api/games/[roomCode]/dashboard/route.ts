@@ -18,10 +18,7 @@ export async function GET(
     const game = await authorizeHost(request, roomCode);
 
     if (!game) {
-      return NextResponse.json(
-        { error: "Host access denied." },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Host access denied." }, { status: 401 });
     }
 
     const supabase = createAdminClient();
@@ -31,17 +28,8 @@ export async function GET(
       { data: scores, error: scoresError },
       { data: publicState, error: stateError },
     ] = await Promise.all([
-      supabase
-        .from("players")
-        .select("*")
-        .eq("game_id", game.id),
-
-      supabase
-        .from("player_scores")
-        .select("*")
-        .eq("game_id", game.id)
-        .order("score", { ascending: false }),
-
+      supabase.from("players").select("*").eq("game_id", game.id).order("joined_at"),
+      supabase.from("player_scores").select("*").eq("game_id", game.id).order("score", { ascending: false }),
       supabase
         .from("game_public_state")
         .select("status, player_limit, minimum_players")
@@ -53,20 +41,16 @@ export async function GET(
       console.error("Players query error:", playersError);
       throw playersError;
     }
-
     if (scoresError) {
       console.error("Scores query error:", scoresError);
       throw scoresError;
     }
-
     if (stateError) {
       console.error("Public state query error:", stateError);
       throw stateError;
     }
 
-    const activePlayers = (players ?? []).filter(
-      (player) => player.status === "active"
-    );
+    const activePlayers = (players ?? []).filter((player) => player.status === "active");
 
     return NextResponse.json({
       game: {
@@ -74,6 +58,7 @@ export async function GET(
         title: game.title,
         roomCode: game.room_code,
         boardSize: game.board_size,
+        gameType: game.game_type ?? "bingo",
         status: publicState?.status ?? game.status,
       },
       players: activePlayers,
@@ -85,9 +70,6 @@ export async function GET(
   } catch (error) {
     console.error("Host dashboard lookup failed:", error);
 
-    return NextResponse.json(
-      { error: "Unable to load the host dashboard." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Unable to load the host dashboard." }, { status: 500 });
   }
 }
