@@ -18,6 +18,7 @@ export type RoomGame = {
   board_size: number;
   status: string;
   expires_at: string | null;
+  game_type?: string;
 };
 
 export function hashCredential(value: string) {
@@ -36,7 +37,7 @@ export async function getRoom(roomCode: string) {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("games")
-    .select("id, title, room_code, board_size, status, expires_at")
+    .select("id, title, room_code, board_size, status, expires_at, game_type")
     .eq("room_code", normalized)
     .maybeSingle();
   return data as RoomGame | null;
@@ -50,7 +51,7 @@ export async function authorizeHost(request: NextRequest, roomCode: string) {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("games")
-    .select("id, title, room_code, board_size, status, expires_at, host_token_hash")
+    .select("id, title, room_code, board_size, status, expires_at, game_type, host_token_hash")
     .eq("room_code", normalized)
     .maybeSingle();
   if (
