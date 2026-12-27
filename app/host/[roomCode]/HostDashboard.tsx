@@ -1,17 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  Check, Copy, Crown, Flame, Hash, LoaderCircle, Mail, MessageCircle, PartyPopper,
-  Play, Radio, Ticket, Trash2, Users, Zap, type LucideIcon,
+  Check, Copy, Flame, Hash, LoaderCircle, Mail, MessageCircle,
+  Play, Ticket, Trash2, Users, Zap, type LucideIcon,
 } from "lucide-react";
 import { PartyCard, RoomPageShell } from "../../../components/multiplayer/RoomPageShell";
 import { AnimatedRow } from "../../../components/multiplayer/AnimatedRow";
 import { useRoomRealtime } from "../../../components/multiplayer/use-room-realtime";
-import { prefersReducedMotion } from "../../lib/motion";
+import { partyPoppers, prefersReducedMotion, useMotion } from "../../lib/motion";
 
 type GameType = "bingo" | "raffle" | "quiz" | "truth_or_dare";
 type Player = { id: string; display_name: string; avatar?: string; joined_at: string };
@@ -29,6 +29,30 @@ const TYPES: Record<GameType, { label: string; Icon: LucideIcon; color: string; 
   quiz: { label: "Quiz battle", Icon: Zap, color: "#FF5A7E", intro: "The first question appears on every phone." },
   truth_or_dare: { label: "Truth or dare", Icon: Flame, color: "#FF9F5A", intro: "The first card goes to the first player." },
 };
+
+const hand = "font-[family-name:var(--font-hand)]";
+const stubBtn = "flex min-h-14 w-full items-center justify-center gap-2 rounded-full px-6 font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B0E38]";
+
+function Pass({ label, side, stub, className = "", children }: { label: string; side: string; stub: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <div className={`pass relative w-full ${className}`}>
+      <div className="relative rounded-3xl bg-[#FBF4E6] text-[#1B0E38] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)]">
+        <div className="p-6 pb-5 sm:p-7 sm:pb-6">
+          <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-[0.22em] text-[#1B0E38]/60">
+            <span className="flex items-center gap-1.5"><Ticket size={14} aria-hidden="true" />{label}</span>
+            <span>{side}</span>
+          </div>
+          {children}
+        </div>
+        <div className="relative h-0 border-t-2 border-dashed border-[#1B0E38]/25">
+          <span aria-hidden="true" className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-[#1B0E38]" />
+          <span aria-hidden="true" className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-[#1B0E38]" />
+        </div>
+        <div className="p-6 pt-5 sm:p-7 sm:pt-5">{stub}</div>
+      </div>
+    </div>
+  );
+}
 
 export default function HostDashboard({ roomCode }: { roomCode: string }) {
   const router = useRouter();
@@ -95,6 +119,13 @@ export default function HostDashboard({ roomCode }: { roomCode: string }) {
   };
 
   const type = TYPES[data?.game.gameType ?? "bingo"] ?? TYPES.bingo;
+  const canStart = !!data && data.game.status === "waiting" && data.players.length >= data.minimumPlayers;
+
+  const scope = useMotion<HTMLDivElement>(() => {
+    gsap.fromTo(".pass", { y: 40, rotation: 0, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.12, ease: "back.out(1.4)" });
+    gsap.fromTo(".code-tile", { scale: 0.5, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.3, stagger: 0.04, delay: 0.3, ease: "back.out(2)" });
+    if (canStart) gsap.to(".start-btn", { scale: 1.04, duration: 0.6, repeat: -1, yoyo: true, ease: "sine.inOut" });
+  }, [!!data, canStart]);
 
   const startGame = async () => {
     if (!data || data.players.length < data.minimumPlayers) return;
@@ -105,7 +136,8 @@ export default function HostDashboard({ roomCode }: { roomCode: string }) {
       const result = await response.json();
       setStarting(false);
       if (!response.ok) { setError(result.error || "Unable to start the game."); return; }
-      router.push(result.redirectTo);
+      partyPoppers();
+      window.setTimeout(() => router.push(result.redirectTo), prefersReducedMotion() ? 0 : 700);
     } catch {
       setStarting(false);
       setError("Unable to start the game. Please try again.");
@@ -149,153 +181,110 @@ export default function HostDashboard({ roomCode }: { roomCode: string }) {
     );
   }
 
-  const canStart = data.game.status === "waiting" && data.players.length >= data.minimumPlayers;
   const needed = data.minimumPlayers - data.players.length;
+  const slots = Math.max(0, Math.max(data.minimumPlayers, 4) - data.players.length);
+  const code = data.game.roomCode;
 
   return (
     <RoomPageShell>
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[#1B0E38]" style={{ background: type.color }}>
-            <type.Icon size={30} aria-hidden="true" />
+      <div ref={scope}>
+        <div className="mb-10 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-black uppercase tracking-widest text-[#1B0E38]" style={{ background: type.color }}>
+            <type.Icon size={14} aria-hidden="true" />{type.label}
           </span>
-          <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#F3D9A0]">
-              <Crown size={14} aria-hidden="true" />Host · {type.label}
-            </p>
-            <h1 className="truncate text-3xl font-extrabold tracking-tight sm:text-5xl">{data.game.title}</h1>
-          </div>
+          <h1 className="mt-4 text-[clamp(2.5rem,9vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em]">
+            {data.game.title}
+            <span className="block text-[#F3D9A0]">is live.</span>
+          </h1>
+          <p className={`${hand} mt-3 -rotate-1 text-2xl text-[#D9CFF0]`}>
+            {connected ? "waiting for the crew…" : "connecting…"}
+          </p>
         </div>
-        <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold uppercase tracking-wider ${connected ? "border-emerald-300/30 text-emerald-200" : "border-white/15 text-[#B7AAD6]"}`}>
-          <Radio size={14} aria-hidden="true" />{connected ? "Live" : "Connecting"}
-        </span>
-      </div>
 
-      {error && <p role="alert" className="mb-5 rounded-xl border border-red-300/25 bg-red-400/10 p-4 text-sm text-red-100">{error}</p>}
+        {error && <p role="alert" className="mb-5 rounded-xl border border-red-300/25 bg-red-400/10 p-4 text-sm text-red-100">{error}</p>}
 
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
-        <PartyCard>
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-2xl font-extrabold">Who’s here</h2>
-              <p className="mt-1 text-sm text-[#B7AAD6]">Up to {data.playerLimit} friends. At least {data.minimumPlayers} to start.</p>
-            </div>
-            <div className="flex h-14 min-w-14 items-center justify-center gap-1 rounded-2xl bg-[#F3D9A0] px-3 text-[#1B0E38]">
-              <Users size={18} aria-hidden="true" /><span className="text-xl font-black">{data.players.length}</span>
-            </div>
-          </div>
+        <div className="grid items-start gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+          <Pass label="Lobby pass" side={`${data.players.length} / ${data.playerLimit}`} className="lg:-rotate-[0.8deg]"
+            stub={
+              <>
+                <button type="button" onClick={() => void startGame()} disabled={!canStart || starting}
+                  className={`${stubBtn} start-btn bg-[#FF5A7E] text-[#1B0E38] hover:bg-[#F3D9A0] disabled:cursor-not-allowed disabled:bg-[#1B0E38]/10 disabled:text-[#1B0E38]/50`}>
+                  {starting ? <LoaderCircle size={18} className="animate-spin" /> : <Play size={18} fill="currentColor" />}
+                  {data.game.status !== "waiting" ? "Game in progress"
+                    : canStart ? "Start the game!" : `Need ${needed} more player${needed === 1 ? "" : "s"}`}
+                </button>
+                {data.game.status === "in_progress" && (
+                  <button type="button" onClick={() => void completeGame()} disabled={completing}
+                    className={`${stubBtn} mt-3 border-2 border-[#1B0E38]/25 hover:border-[#1B0E38] disabled:opacity-50`}>
+                    {completing && <LoaderCircle size={16} className="animate-spin" />}End game and publish scores
+                  </button>
+                )}
+                {data.game.status === "completed" && (
+                  <a href={`/leaderboard/${roomCode}`} className={`${stubBtn} mt-3 border-2 border-[#1B0E38]/25 hover:border-[#1B0E38]`}>
+                    View final leaderboard
+                  </a>
+                )}
+              </>
+            }>
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight">Who’s here</h2>
+            <p className={`${hand} -rotate-1 text-xl text-[#1B0E38]/60`}>the more the merrier</p>
 
-          {data.players.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/20 px-5 py-10 text-center">
-              <PartyPopper className="mx-auto mb-3 text-[#F3D9A0]" aria-hidden="true" />
-              <p className="font-bold">Your room is ready for the crew</p>
-              <p className="mt-1 text-sm text-[#B7AAD6]">Share your invite and players pop up here live.</p>
-            </div>
-          ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {data.players.map((player) => (
-                <AnimatedRow key={player.id} className="rounded-2xl border border-white/10 bg-[#1B0E38]/65 p-3">
-                  <div data-player-id={player.id} className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F3D9A0] text-2xl font-extrabold text-[#1B0E38]">
+            <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {data.players.map((player, i) => (
+                <AnimatedRow key={player.id} className="relative">
+                  <div data-player-id={player.id}
+                    className={`group relative flex flex-col items-center rounded-2xl bg-[#1B0E38] p-3 pt-4 text-[#FBF4E6] shadow-lg ${i % 2 ? "rotate-[1.5deg]" : "-rotate-[1.5deg]"}`}>
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#F3D9A0] text-4xl text-[#1B0E38]">
                       {player.avatar ?? player.display_name.trim().slice(0, 2).toUpperCase()}
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-bold">{player.display_name}</span>
+                    <span className="mt-2 w-full truncate text-center text-sm font-extrabold">{player.display_name}</span>
                     <button type="button" aria-label={`Remove ${player.display_name}`} title="Remove player"
                       disabled={busyPlayer === player.id} onClick={() => void removePlayer(player)}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#FF8CA3] transition hover:bg-[#FF5A7E]/15 disabled:opacity-50">
-                      {busyPlayer === player.id ? <LoaderCircle size={17} className="animate-spin" /> : <Trash2 size={17} />}
+                      className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#FF5A7E] text-[#1B0E38] shadow-md disabled:opacity-50">
+                      {busyPlayer === player.id ? <LoaderCircle size={14} className="animate-spin" /> : <Trash2 size={14} />}
                     </button>
                   </div>
                 </AnimatedRow>
               ))}
+              {Array.from({ length: slots }).map((_, i) => (
+                <li key={`slot-${i}`} aria-hidden="true"
+                  className="flex min-h-[8.5rem] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#1B0E38]/25 text-[#1B0E38]/40">
+                  <Users size={26} /><span className={`${hand} mt-1 text-xl`}>waiting…</span>
+                </li>
+              ))}
             </ul>
-          )}
+          </Pass>
 
-          <div className="mt-6 border-t border-white/10 pt-5">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="text-sm font-bold text-[#D9CFF0]">Game status</span>
-              <span className="rounded-full bg-[#F3D9A0]/10 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-[#F3D9A0]">
-                {data.game.status.replaceAll("_", " ")}
-              </span>
-            </div>
-
-            <button type="button" onClick={() => void startGame()} disabled={!canStart || starting}
-              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#FF5A7E] px-6 py-4 font-extrabold text-[#1B0E38] transition-colors hover:bg-[#F3D9A0] disabled:cursor-not-allowed disabled:opacity-45">
-              {starting ? <LoaderCircle size={18} className="animate-spin" /> : <Play size={18} fill="currentColor" />}
-              {data.game.status === "waiting" ? "Start game" : "Game in progress"}
+          <Pass label="Invite pass" side="Admit all" className="lg:rotate-[0.8deg]"
+            stub={
+              <div className="grid gap-3">
+                <a href={whatsappUrl} target="_blank" rel="noreferrer" className={`${stubBtn} bg-[#4ADE80] text-[#1B0E38] hover:brightness-95`}>
+                  <MessageCircle size={18} aria-hidden="true" />Share on WhatsApp
+                </a>
+                <button type="button" onClick={() => void copy("link", data.inviteUrl)} aria-live="polite"
+                  className={`${stubBtn} border-2 border-[#1B0E38]/25 hover:border-[#1B0E38]`}>
+                  {copied === "link" ? <Check size={18} /> : <Copy size={18} />}{copied === "link" ? "Copied!" : "Copy invite link"}
+                </button>
+                <a href={emailUrl} className={`${stubBtn} border-2 border-[#1B0E38]/25 hover:border-[#1B0E38]`}>
+                  <Mail size={18} aria-hidden="true" />Send by email
+                </a>
+              </div>
+            }>
+            <p className="mt-5 text-center text-sm font-extrabold">Room code</p>
+            <button type="button" onClick={() => void copy("code", code)} aria-label={`Copy room code ${code.split("").join(" ")}`}
+              className="mt-2 grid w-full grid-cols-[repeat(4,1fr)_auto_repeat(4,1fr)] items-center gap-1.5 sm:gap-2">
+              {code.split("").map((c, i) => (
+                <div key={i} className="contents">
+                  {i === 4 && <span aria-hidden="true" className="px-0.5 text-xl font-black text-[#1B0E38]/30">–</span>}
+                  <span aria-hidden="true" className="code-tile flex h-14 items-center justify-center rounded-xl bg-[#1B0E38] text-2xl font-black text-[#F3D9A0] sm:h-16 sm:text-3xl">{c}</span>
+                </div>
+              ))}
             </button>
-
-            {data.game.status === "in_progress" && (
-              <button type="button" onClick={() => void completeGame()} disabled={completing}
-                className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/20 px-5 font-bold transition hover:border-[#FF5A7E]/60 hover:text-[#FF8CA3] disabled:opacity-50">
-                {completing && <LoaderCircle size={16} className="animate-spin" />}
-                End game and publish scores
-              </button>
-            )}
-
-            {data.game.status === "completed" && (
-              <a href={`/leaderboard/${roomCode}`}
-                className="mt-3 flex min-h-12 items-center justify-center rounded-full border border-[#F3D9A0]/30 px-5 font-bold text-[#F3D9A0]">
-                View final leaderboard
-              </a>
-            )}
-
-            {data.game.status === "waiting" && (
-              <p className="mt-3 text-center text-xs text-[#B7AAD6]">
-                {canStart ? "Everyone here? Start when the room is ready."
-                  : `Waiting for ${needed} more player${needed === 1 ? "" : "s"} before you can start.`}
-              </p>
-            )}
-          </div>
-        </PartyCard>
-
-        <div className="space-y-5">
-          <PartyCard>
-            <h2 className="text-xl font-extrabold">Invite your people</h2>
-            <p className="mt-1 text-sm text-[#B7AAD6]">Scan, share the link or read out the code.</p>
-
-            <div role="img" aria-label="QR code to join the room" className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3">
-              <QRCodeSVG value={data.inviteUrl} size={140} fgColor="#1B0E38" bgColor="#ffffff" />
+            <p className="mt-2 text-center text-xs font-bold text-[#1B0E38]/55">{copied === "code" ? "Code copied!" : "Tap the code to copy it"}</p>
+            <div role="img" aria-label="QR code to join the room" className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3 shadow-[0_10px_25px_-12px_rgba(27,14,56,0.5)]">
+              <QRCodeSVG value={data.inviteUrl} size={150} fgColor="#1B0E38" bgColor="#ffffff" />
             </div>
-
-            <div className="mt-5 rounded-xl border border-white/10 bg-[#1B0E38] p-3">
-              <p className="break-all text-sm text-[#D9CFF0]">{data.inviteUrl}</p>
-              <button type="button" onClick={() => void copy("link", data.inviteUrl)}
-                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#F3D9A0] px-4 py-2 text-sm font-bold text-[#1B0E38]">
-                {copied === "link" ? <Check size={16} /> : <Copy size={16} />}
-                {copied === "link" ? "Copied invite" : "Copy invite link"}
-              </button>
-            </div>
-
-            <div className="mt-3 flex items-center gap-2">
-              <span className="flex-1 rounded-xl bg-white/[0.05] px-4 py-3 font-black tracking-[0.2em] text-[#F3D9A0]">{data.game.roomCode}</span>
-              <button type="button" onClick={() => void copy("code", data.game.roomCode)}
-                className="flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-bold">
-                {copied === "code" ? <Check size={16} /> : <Copy size={16} />}Code
-              </button>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <a href={whatsappUrl} target="_blank" rel="noreferrer"
-                className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#25D366] px-3 text-sm font-bold text-[#102A1A]">
-                <MessageCircle size={17} />WhatsApp
-              </a>
-              <a href={emailUrl} className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/20 px-3 text-sm font-bold">
-                <Mail size={17} />Email
-              </a>
-            </div>
-          </PartyCard>
-
-          <PartyCard className="!p-5">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#B7AAD6]">Room capacity</p>
-            <p className="mt-2 text-3xl font-black text-[#F3D9A0]">
-              {data.players.length}<span className="text-lg text-[#B7AAD6]"> / {data.playerLimit}</span>
-            </p>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-gradient-to-r from-[#FF5A7E] to-[#F3D9A0] transition-all"
-                style={{ width: `${Math.min(100, (data.players.length / data.playerLimit) * 100)}%` }} />
-            </div>
-          </PartyCard>
+          </Pass>
         </div>
       </div>
     </RoomPageShell>
