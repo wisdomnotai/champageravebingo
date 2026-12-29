@@ -1,44 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #170b3b;
+  --foreground: #fbf4e6;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--background);
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-display), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Supporting copy on the host flow uses the homepage's lavender ink. */
-.host-page [class*="text-white/"] {
-  color: #d9cff0;
+/* Removes the 300ms tap delay on phones so every button feels instant */
+button, a, input, textarea, select, [role="button"], [role="radio"] {
+  touch-action: manipulation;
 }
 
+::selection {
+  background: #ffd84d;
+  color: #170b3b;
+}
+
+/* Chunky "arcade" buttons: they sit on a hard shadow and press down when tapped */
+.game-btn {
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out, background-color 150ms;
+}
+.game-btn:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Sticker cards: thick edge and a hard drop shadow instead of soft blur */
+.sticker {
+  border: 3px solid rgba(251, 244, 230, 0.9);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Supporting copy on the host recovery flow uses the lavender ink */
+.host-page [class*="text-white/"] { color: #d9cff0; }
 .host-page [class*="text-white/25"],
 .host-page [class*="text-white/30"],
 .host-page [class*="text-white/35"],
 .host-page [class*="text-white/40"],
-.host-page [class*="text-white/45"] {
-  color: #b7aad6;
-}
+.host-page [class*="text-white/45"] { color: #b7aad6; }
+.host-page :focus-visible { outline: 2px solid #ffd84d; outline-offset: 3px; }
 
-.host-page :focus-visible {
-  outline: 2px solid #f3d9a0;
-  outline-offset: 3px;
+@media (prefers-reduced-motion: reduce) {
+  .game-btn { transition: none; }
 }
